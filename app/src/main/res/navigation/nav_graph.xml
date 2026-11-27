@@ -570,4 +570,9 @@
         android:name="co.com.japl.module.creditcard.fragments.AllBoughtRecordsFragment"
         android:label="@string/all_bought_records"
         tools:layout="@layout/fragment_list_bought" />
+
+    <fragment
+        android:id="@+id/item_menu_setting_monthly_costs"
+        android:name="co.japl.android.myapplication.finanzas.fragment.MonthlyCostsFragment"
+        android:label="@string/monthly_costs_title" />
 </navigation>

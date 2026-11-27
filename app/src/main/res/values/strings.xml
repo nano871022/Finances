@@ -564,4 +564,30 @@
     <string name="auto_sync_role_slave">Esclavo: restaura desde Drive cuando el respaldo es más reciente</string>
     <string name="auto_sync_hour">Hora de sincronización</string>
     <string name="auto_sync_drive_hint">Conceda acceso a Google Drive para activar la sincronización automática.</string>
+
+    <!-- Costos del mes -->
+    <string name="menu_monthly_costs">Costos del Mes</string>
+    <string name="monthly_costs_title">Costos e Ingresos del Mes</string>
+    <string name="month_select">Mes</string>
+    <string name="year_select">Año</string>
+    <string name="tab_summary">Resumen Mensual</string>
+    <string name="tab_quincenal">Desglose Quincenal</string>
+    <string name="section_incomes">Ingresos</string>
+    <string name="section_credits">Créditos</string>
+    <string name="section_cards">Tarjetas de Crédito</string>
+    <string name="section_paids">Pagos Cuenta / Efectivo</string>
+    <string name="total_incomes">Total Ingresos</string>
+    <string name="total_cards">Total Tarjetas de Crédito</string>
+    <string name="monthly_costs_total_paids">Total Pagos Cuenta/Efectivo</string>
+    <string name="total_in">Total Entradas</string>
+    <string name="total_out">Total Salidas</string>
+    <string name="balance">Saldo (Entradas − Salidas)</string>
+    <string name="balance_green">Recibes más de lo que pagas</string>
+    <string name="balance_orange">Entradas iguales a salidas</string>
+    <string name="balance_red">Pagas más de lo que recibes</string>
+    <string name="quincena_1">Quincena 1 (1 al 15)</string>
+    <string name="quincena_2">Quincena 2 (16 al fin del mes)</string>
+    <string name="day">Día</string>
+    <string name="date_pay">Fecha de pago</string>
+    <string name="no_data_month">No hay datos para este mes</string>
 </resources>

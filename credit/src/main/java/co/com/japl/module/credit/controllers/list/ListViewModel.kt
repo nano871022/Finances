@@ -113,17 +113,20 @@ class ListViewModel @Inject constructor(
 
     suspend fun load() {
         progress.value = true
-        withContext(Dispatchers.IO) {
-            creditsSvc?.getCreditEnable(period)
-        }?.takeIf { it.isNotEmpty() }?.let {
-            list.clear()
-            val credits = it.map {
-                CreditPeriodGraceDTO(
-                    it,
-                    withContext(Dispatchers.IO) { periodGraceSvc?.hasGracePeriod(it.id) } ?: false)
-            }.sortedByDescending { it.credit.date }
-            list.addAll(credits)
+        try {
+            withContext(Dispatchers.IO) {
+                creditsSvc?.getCreditEnable(period)
+            }?.takeIf { it.isNotEmpty() }?.let {
+                list.clear()
+                val credits = it.map {
+                    CreditPeriodGraceDTO(
+                        it,
+                        withContext(Dispatchers.IO) { periodGraceSvc?.hasGracePeriod(it.id) } ?: false)
+                }.sortedByDescending { it.credit.date }
+                list.addAll(credits)
+            }
+        } finally {
+            progress.value = false
         }
-        progress.value = false
     }
 }

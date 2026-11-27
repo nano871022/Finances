@@ -91,5 +91,12 @@
         android:icon="@drawable/ic_credit_card_foreground"
         android:title="@string/title_toolbar_account_google" />
 
+    <item
+        android:id="@+id/item_menu_setting_monthly_costs"
+        android:icon="@drawable/ic_credit_card_foreground"
+        android:title="@string/menu_monthly_costs"
+        app:showAsAction="ifRoom" />
+
+
 
 </menu>

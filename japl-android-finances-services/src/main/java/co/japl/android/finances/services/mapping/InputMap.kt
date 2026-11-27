@@ -25,8 +25,14 @@ class InputMap @Inject constructor(context:Context?) {
         val value = cursor.getString(5).toBigDecimal()
         val startCol = cursor.getString(6)
         val endCol = cursor.getString(7)
-        val start = if(startCol == "NOW") LocalDate.now() else DateUtils.toLocalDate(startCol)
-        val end  = if(endCol == "9999/12/31") LocalDate.MAX  else DateUtils.toLocalDate(endCol)
+        val start = when {
+            startCol.isNullOrBlank() || startCol == "NOW" -> date
+            else -> runCatching { DateUtils.toLocalDate(startCol) }.getOrDefault(date)
+        }
+        val end = when {
+            endCol.isNullOrBlank() || endCol == "9999/12/31" -> LocalDate.MAX
+            else -> runCatching { DateUtils.toLocalDate(endCol) }.getOrDefault(LocalDate.MAX)
+        }
         return InputDTO(id,date,accountCode,kindof,name,value,start,end)
     }
 

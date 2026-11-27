@@ -5,14 +5,17 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Divider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.MoreVert
@@ -45,7 +48,6 @@ import co.com.japl.module.credit.views.popups.PeriodGrace
 import co.com.japl.ui.components.AlertDialogOkCancel
 import co.com.japl.ui.components.FieldViewCards
 import co.com.japl.ui.components.FloatButton
-import co.com.japl.ui.components.LoadingProgress
 import co.com.japl.ui.components.OnResumeEffect
 import co.com.japl.ui.components.MoreOptionsDialog
 import co.com.japl.ui.theme.MaterialThemeComposeUI
@@ -57,70 +59,120 @@ import java.util.Locale
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun CreditList(viewModel:ListViewModel) {
-    val progress = remember { viewModel.progress}
+fun CreditList(viewModel: ListViewModel) {
+    val progress = remember { viewModel.progress }
 
     OnResumeEffect {
         viewModel.execute()
     }
 
-    LoadingProgress(
-        message = R.string.load_data,
-        showProgress = progress,
-        validateData = { viewModel.list.isNotEmpty() },
-        messageNoData = R.string.no_data
-    ) {
-        Body(viewModel)
+    Scaffold(
+        floatingActionButton = { FloatButtons(viewModel::create) }
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            when {
+                progress.value -> {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.load_data),
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
+                    }
+                }
+                viewModel.list.isEmpty() -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.no_data),
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+                }
+                else -> {
+                    Body(viewModel)
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun Body(viewModel:ListViewModel){
-    val list = remember {viewModel.list}
-    Scaffold (
-     floatingActionButton = {FloatButtons(viewModel::create)}
-    ){
-    Column(modifier=Modifier.fillMaxWidth().padding(it).verticalScroll(rememberScrollState())){
+private fun Body(viewModel: ListViewModel) {
+    val list = remember { viewModel.list }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+    ) {
+        FieldViewCards(
+            name = R.string.total_due,
+            value = NumbersUtil.COPtoString(
+                list
+                    .filter { viewModel.getMonthPaid(it.credit.periods, it.credit.date) < it.credit.periods }
+                    .sumOf { it.credit.value }
+            ),
+            textAlign = TextAlign.Right,
+            modifier = Modifier.fillMaxWidth()
+        )
 
-            FieldViewCards(name = R.string.total_due,
-                value = NumbersUtil.COPtoString( list
-                    .filter{ viewModel.getMonthPaid(it.credit.periods,it.credit.date) < it.credit.periods }
-                    .sumOf { it.credit.value }),
+        Row(modifier = Modifier.fillMaxWidth()) {
+            FieldViewCards(
+                name = R.string.cnt_short,
+                value = list.size.toString(),
+                modifier = Modifier.weight(1f)
+            )
+
+            FieldViewCards(
+                name = R.string.total_quote,
+                value = NumbersUtil.COPtoString(
+                    list
+                        .filter { viewModel.getMonthPaid(it.credit.periods, it.credit.date) < it.credit.periods }
+                        .filter { !it.periodGrace }
+                        .sumOf { it.credit.quoteValue }
+                ),
                 textAlign = TextAlign.Right,
-                modifier = Modifier.fillMaxWidth())
+                modifier = Modifier
+                    .weight(2f)
+                    .border(
+                        1.dp,
+                        MaterialTheme.colorScheme.onBackground,
+                        RoundedCornerShape(10.dp)
+                    )
+            )
+        }
 
-            Row(modifier=Modifier.fillMaxWidth()){
-                FieldViewCards(name = R.string.cnt_short,
-                    value = list.size.toString(),
-                    modifier = Modifier.weight(1f))
-
-                FieldViewCards(name = R.string.total_quote,
-                    value = NumbersUtil.COPtoString( list
-                        .filter{ viewModel.getMonthPaid(it.credit.periods,it.credit.date) < it.credit.periods }
-                        .filter{!it.periodGrace}.sumOf { it.credit.quoteValue }),
-                    textAlign = TextAlign.Right,
-                    modifier = Modifier
-                        .weight(2f)
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.onBackground,
-                            RoundedCornerShape(10.dp)
-                        ))
-            }
-
-            Divider(color= MaterialTheme.colorScheme.onBackground,modifier = Modifier
+        Divider(
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier
                 .fillMaxWidth()
-                .padding(Dimensions.PADDING_BOTTOM))
+                .padding(Dimensions.PADDING_BOTTOM)
+        )
 
-            val  group =  list.groupBy { it.credit.date.year }
+        val group = list.groupBy { it.credit.date.year }
         for (item in group) {
             Yearly(
                 item.key, item.value,
                 delete = viewModel::delete,
                 amortization = viewModel::amortization,
-                periodGrace = { codeCredit,period,date ->
-                    viewModel.periodGrace(codeCredit,period,date, date.plusMonths(period.toLong()))
-                              },
+                periodGrace = { codeCredit, period, date ->
+                    viewModel.periodGrace(codeCredit, period, date, date.plusMonths(period.toLong()))
+                },
                 additional = viewModel::additional,
                 deletePeriodGrace = viewModel::deletePeriodGrace,
                 edit = viewModel::edit,
@@ -128,7 +180,6 @@ private fun Body(viewModel:ListViewModel){
             )
         }
     }
-        }
 }
 
 @Composable
@@ -328,6 +379,18 @@ private fun FloatButtons(create:()->Unit){
             CreditList(viewModel)
         }
     }
+
+@Suppress("ViewModelConstructorInComposable")
+@RequiresApi(Build.VERSION_CODES.S)
+@Composable
+@Preview(uiMode = Configuration.UI_MODE_NIGHT_YES, showSystemUi = true, showBackground = true, backgroundColor = 0x111000)
+fun MainListPreviewDark2(){
+    val viewModel = getViewModel()
+    viewModel.progress.value = false
+    MaterialThemeComposeUI {
+        CreditList(viewModel)
+    }
+}
 
 @Suppress("ViewModelConstructorInComposable")
 @Composable

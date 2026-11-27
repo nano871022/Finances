@@ -4,8 +4,7 @@ import android.content.Intent
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.FloatingActionButton
-import androidx.compose.material.FloatingActionButtonDefaults
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,20 +30,22 @@ import co.com.japl.ui.theme.values.Dimensions
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FloatButton(imageVector:ImageVector,@StringRes descriptionIcon: Int,onClick: () -> Unit) {
-    TooltipBox(tooltip = {
-        Text(text = stringResource(id = descriptionIcon))
-    },state = rememberTooltipState(), positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider()) {
+fun FloatButton(imageVector: ImageVector, @StringRes descriptionIcon: Int, onClick: () -> Unit) {
+    TooltipBox(
+        tooltip = {
+            Text(text = stringResource(id = descriptionIcon))
+        },
+        state = rememberTooltipState(),
+        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider()
+    ) {
         FloatingActionButton(
             onClick = onClick,
-            elevation = FloatingActionButtonDefaults.elevation(10.dp),
-            backgroundColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-            ,modifier=Modifier.padding(Dimensions.PADDING_SHORT)
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            modifier = Modifier.padding(Dimensions.PADDING_SHORT)
         ) {
             Icon(
-                imageVector = imageVector, contentDescription = stringResource(
-                    id = descriptionIcon
-                )
+                imageVector = imageVector,
+                contentDescription = stringResource(id = descriptionIcon)
             )
         }
     }
