@@ -9,11 +9,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
 import co.com.japl.finances.iports.dtos.RecapDTO
 import co.com.japl.finances.iports.dtos.CreditCardDTO
-import co.com.japl.finances.iports.inbounds.recap.IRecapPort
-import co.com.japl.finances.iports.inbounds.inputs.IAccountPort
+import co.com.japl.finances.iports.inbounds.common.ITransactionAnalysisPort
 import co.com.japl.finances.iports.inbounds.creditcard.ICreditCardPort
 import co.com.japl.finances.iports.inbounds.creditcard.bought.IBoughtPort
-import co.com.japl.finances.iports.inbounds.common.ITransactionAnalysisPort
+import co.com.japl.finances.iports.inbounds.inputs.IAccountPort
+import co.com.japl.finances.iports.inbounds.recap.IRecapPort
 import co.com.japl.ui.Prefs
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch

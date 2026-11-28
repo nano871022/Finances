@@ -1,0 +1,21 @@
+<transaction_request>
+<current_date>
+{CURRENT_DATE}
+</current_date>
+
+<accounts>
+{ACCOUNTS_LIST}
+</accounts>
+
+<credit_cards>
+{CREDIT_CARDS_LIST}
+</credit_cards>
+
+<user_input>
+{USER_INPUT}
+</user_input>
+
+<instruction>
+Analyze the provided <user_input> according to your system instructions and return ONLY the JSON response.
+</instruction>
+</transaction_request>

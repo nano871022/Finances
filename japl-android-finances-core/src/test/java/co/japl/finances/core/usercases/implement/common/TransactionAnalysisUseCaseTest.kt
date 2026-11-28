@@ -37,14 +37,11 @@ class TransactionAnalysisUseCaseTest {
     @Mock
     private lateinit var creditCardPort: ICreditCardPort
 
-    @Mock
-    private lateinit var assetManager: AssetManager
-
     private val fakeSharedPrefs = FakeSharedPreferences()
 
     private val fakeContext = object : ContextWrapper(null) {
         override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences = fakeSharedPrefs
-        override fun getAssets(): AssetManager = assetManager
+        override fun getAssets(): AssetManager? = null
     }
 
     private lateinit var prefs: Prefs
@@ -267,11 +264,6 @@ class TransactionAnalysisUseCaseTest {
         prefs.llmEnabled = true
         prefs.llmApiKey = "api-key"
 
-        val sysStream = "System instructions <role>assistant</role>".byteInputStream()
-        val userStream = "<transaction_request>{USER_INPUT} {CURRENT_DATE} {ACCOUNTS_LIST} {CREDIT_CARDS_LIST}</transaction_request>".byteInputStream()
-        `when`(assetManager.open("prompts/system_prompt.txt")).thenReturn(sysStream)
-        `when`(assetManager.open("prompts/user_prompt.txt")).thenReturn(userStream)
-
         val accounts = listOf(createAccount(1, "Ahorros"))
         val cards = listOf(createCreditCard(1, "Visa"))
         `when`(accountPort.getAllActive()).thenReturn(accounts)
@@ -291,11 +283,6 @@ class TransactionAnalysisUseCaseTest {
     fun analyzeAndExecute_modelBusy_retriesAndSucceeds() = kotlinx.coroutines.runBlocking {
         prefs.llmEnabled = true
         prefs.llmApiKey = "api-key"
-
-        val sysStream = "System instructions".byteInputStream()
-        val userStream = "{USER_INPUT} {CURRENT_DATE} {ACCOUNTS_LIST} {CREDIT_CARDS_LIST}".byteInputStream()
-        `when`(assetManager.open("prompts/system_prompt.txt")).thenReturn(sysStream)
-        `when`(assetManager.open("prompts/user_prompt.txt")).thenReturn(userStream)
 
         val accounts = listOf(createAccount(1, "Ahorros"))
         val cards = listOf(createCreditCard(1, "Visa"))
@@ -323,9 +310,6 @@ class TransactionAnalysisUseCaseTest {
         prefs.llmEnabled = true
         prefs.llmApiKey = "api-key"
 
-        `when`(assetManager.open("prompts/system_prompt.txt")).thenReturn("sys".byteInputStream())
-        `when`(assetManager.open("prompts/user_prompt.txt")).thenReturn("{USER_INPUT} {CURRENT_DATE} {ACCOUNTS_LIST} {CREDIT_CARDS_LIST}".byteInputStream())
-
         val quotaError = co.com.japl.finances.iports.exceptions.llm.LLMDailyQuotaExceededException("mañana")
         `when`(llmService.getAiResponse(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.isNull()))
             .thenReturn(Result.failure(quotaError))
@@ -339,9 +323,6 @@ class TransactionAnalysisUseCaseTest {
     fun analyzeAndExecute_insufficientTokens_returnsInsufficientTokensMessage() = kotlinx.coroutines.runBlocking {
         prefs.llmEnabled = true
         prefs.llmApiKey = "api-key"
-
-        `when`(assetManager.open("prompts/system_prompt.txt")).thenReturn("sys".byteInputStream())
-        `when`(assetManager.open("prompts/user_prompt.txt")).thenReturn("{USER_INPUT} {CURRENT_DATE} {ACCOUNTS_LIST} {CREDIT_CARDS_LIST}".byteInputStream())
 
         val tokensError = co.com.japl.finances.iports.exceptions.llm.LLMInsufficientTokensException()
         `when`(llmService.getAiResponse(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.isNull()))

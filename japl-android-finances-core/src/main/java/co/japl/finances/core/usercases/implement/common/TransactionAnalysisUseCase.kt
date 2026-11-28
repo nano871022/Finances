@@ -305,11 +305,13 @@ class TransactionAnalysisUseCase @Inject constructor(
 
     private fun loadPromptAsset(filename: String): String {
         return try {
-            context.assets.open("prompts/$filename").bufferedReader().use { it.readText() }
-        } catch (e: Exception) {
-            javaClass.classLoader?.getResourceAsStream("assets/prompts/$filename")?.bufferedReader()?.use { it.readText() }
-                ?: javaClass.getResourceAsStream("/assets/prompts/$filename")?.bufferedReader()?.use { it.readText() }
-                ?: throw IllegalStateException("No se pudo cargar el archivo de prompt prompts/$filename", e)
+            context.assets?.open("prompts/$filename")?.bufferedReader()?.use { it.readText() }
+                ?: throw IllegalStateException("Context assets is null")
+        } catch (_: Exception) {
+            javaClass.classLoader?.getResourceAsStream("prompts/$filename")?.bufferedReader()?.use { it.readText() }
+                ?: javaClass.getResourceAsStream("/prompts/$filename")?.bufferedReader()?.use { it.readText() }
+                ?: javaClass.classLoader?.getResourceAsStream("assets/prompts/$filename")?.bufferedReader()?.use { it.readText() }
+                ?: throw IllegalStateException("No se pudo cargar el archivo de prompt prompts/$filename")
         }
     }
 }
