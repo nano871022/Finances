@@ -1,102 +1,126 @@
 <?xml version="1.0" encoding="utf-8"?>
-<menu
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    tools:context=".MainActivity"
-    >
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:context=".MainActivity">
 
     <item
         android:id="@+id/item_menu_setting_check_payments"
-        android:icon="@android:drawable/ic_menu_add"
+        android:icon="@drawable/ic_baseline_attach_money_24"
         android:title="@string/check_payments_title"
         app:showAsAction="ifRoom" />
 
-    <group>
-        
-        <item
-            android:id="@+id/item_menu_setting_credit_card"
-            android:icon="@drawable/ic_credit_card_foreground"
-            android:title="@string/credit_cards"
-            app:showAsAction="ifRoom" />
-
-        <item
-            android:id="@+id/item_menu_setting_taxes"
-            android:icon="@android:drawable/sym_contact_card"
-            android:title="@string/taxes_credit_card"
-            app:showAsAction="ifRoom" />
-
-        <item
-            android:id="@+id/sms_list_credit_card"
-            android:icon="@android:drawable/stat_notify_chat"
-            android:title="@string/sms_credit_card"/>
-
-        <item
-            android:id="@+id/recurrent_list_credit_card"
-            android:icon="@android:drawable/ic_menu_agenda"
-            android:title="@string/recurrent"/>
-
-        <item
-            android:id="@+id/email_list_credit_card"
-            android:icon="@android:drawable/ic_menu_send"
-            android:title="@string/email_credit_card"/>
-
-        <item
-            android:id="@+id/item_menu_setting_all_bought_records"
-            android:icon="@android:drawable/ic_menu_agenda"
-            android:title="@string/all_bought_records"/>
-
-    </group>
-
-    <group>
-        
-        <item
-            android:id="@+id/item_menu_setting_account"
-            android:icon="@drawable/ic_credit_card_foreground"
-            android:title="@string/account"
-            app:showAsAction="ifRoom" />
-
-        <item
-            android:id="@+id/sms_list_paid"
-            android:icon="@android:drawable/stat_notify_chat"
-            android:title="@string/sms_paid"/>
-
-         <item
-            android:id="@+id/item_menu_setting_check_paids"
-            android:icon="@drawable/ic_credit_card_foreground"
-            android:title="@string/paids"/>
-
-         <item
-            android:id="@+id/email_list_paid"
-            android:icon="@drawable/ic_credit_card_foreground"
-            android:title="@string/list_email_paids"/>
-        
-    </group>
-
-    <item android:id="@+id/item_menu_setting_llm_connection"
-        android:icon="@android:drawable/ic_menu_set_as"
-        android:title="@string/llm_connection"/>
-
-    <item
-        android:id="@+id/item_menu_setting_settings_application"
-        android:icon="@android:drawable/ic_menu_set_as"
-        android:title="@string/settings_app"/>
-
-    <item
-    android:id="@+id/item_menu_setting_about_it"
-    android:icon="@drawable/ic_credit_card_foreground"
-    android:title="@string/about_it"/>
-
-
-    <item
-        android:id="@+id/item_menu_setting_google_login"
-        android:icon="@drawable/ic_credit_card_foreground"
-        android:title="@string/title_toolbar_account_google" />
-
     <item
         android:id="@+id/item_menu_setting_monthly_costs"
-        android:icon="@drawable/ic_credit_card_foreground"
+        android:icon="@drawable/ic_baseline_calendar_month_24"
         android:title="@string/menu_monthly_costs"
         app:showAsAction="ifRoom" />
+
+    <item android:title="@string/credit_cards">
+        <menu>
+            <group
+                android:id="@+id/settings_group_credit_card"
+                android:menuCategory="secondary"
+                android:orderInCategory="2">
+
+                <item
+                    android:id="@+id/item_menu_setting_credit_card"
+                    android:icon="@drawable/ic_baseline_credit_card_24"
+                    android:title="@string/credit_cards"
+                    app:showAsAction="ifRoom" />
+
+                <item
+                    android:id="@+id/item_menu_setting_taxes"
+                    android:icon="@drawable/ic_baseline_assignment_24"
+                    android:title="@string/taxes_credit_card"
+                    app:showAsAction="ifRoom" />
+
+                <item
+                    android:id="@+id/sms_list_credit_card"
+                    android:icon="@drawable/ic_baseline_chat_24"
+                    android:title="@string/sms_credit_card" />
+
+                <item
+                    android:id="@+id/recurrent_list_credit_card"
+                    android:icon="@drawable/ic_baseline_list_alt_24"
+                    android:title="@string/recurrent" />
+
+                <item
+                    android:id="@+id/email_list_credit_card"
+                    android:icon="@drawable/ic_baseline_email_24"
+                    android:title="@string/email_credit_card" />
+
+                <item
+                    android:id="@+id/item_menu_setting_all_bought_records"
+                    android:icon="@drawable/ic_baseline_receipt_24"
+                    android:title="@string/all_bought_records" />
+
+            </group>
+        </menu>
+    </item>
+
+    <item android:title="@string/paids">
+        <menu>
+            <group
+                android:id="@+id/settings_group_paids"
+                android:menuCategory="secondary"
+                android:orderInCategory="3">
+
+                <item
+                    android:id="@+id/item_menu_setting_account"
+                    android:icon="@drawable/ic_baseline_person_24"
+                    android:title="@string/account"
+                    app:showAsAction="ifRoom" />
+
+                <item
+                    android:id="@+id/sms_list_paid"
+                    android:icon="@drawable/ic_baseline_chat_24"
+                    android:title="@string/sms_paid" />
+
+                <item
+                    android:id="@+id/item_menu_setting_check_paids"
+                    android:icon="@drawable/ic_baseline_attach_money_24"
+                    android:title="@string/paids" />
+
+                <item
+                    android:id="@+id/email_list_paid"
+                    android:icon="@drawable/ic_baseline_email_24"
+                    android:title="@string/list_email_paids" />
+
+            </group>
+        </menu>
+    </item>
+
+    <item android:title="@string/setting">
+        <menu>
+            <group
+                android:id="@+id/settings_group_system"
+                android:menuCategory="system"
+                android:orderInCategory="4">
+
+                <item
+                    android:id="@+id/item_menu_setting_llm_connection"
+                    android:icon="@drawable/ic_baseline_ai_24"
+                    android:title="@string/llm_connection" />
+
+                <item
+                    android:id="@+id/item_menu_setting_settings_application"
+                    android:icon="@drawable/ic_baseline_settings_24"
+                    android:title="@string/settings_app" />
+
+                <item
+                    android:id="@+id/item_menu_setting_about_it"
+                    android:icon="@drawable/ic_baseline_info_24"
+                    android:title="@string/about_it" />
+
+
+                <item
+                    android:id="@+id/item_menu_setting_google_login"
+                    android:icon="@drawable/ic_baseline_login_24"
+                    android:title="@string/title_toolbar_account_google" />
+
+            </group>
+        </menu>
+    </item>
 
 </menu>
