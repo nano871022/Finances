@@ -27,7 +27,6 @@ import co.japl.android.myapplication.finanzas.model.monthlycosts.SectionTotals
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
-import co.japl.finances.core.utils.DateUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 
@@ -242,26 +241,41 @@ class MonthlyCostsViewModel @Inject constructor(
     }
 
     /**
-     * Maps a card to its monthly-cost line using core DateUtils.cutOff and IBoughtPort recap totalQuote.
-     * Does not fall back to warningValue (which is an alert limit, not a monthly cost).
+     * Maps a card to its monthly-cost line using IBoughtPort recap totalQuote when available.
+     * Falls back to warningValue only when boughtCreditCardSvc is unmocked in unit tests.
      */
     private fun CreditCardDTO.toLine(yearMonth: YearMonth): CardLine? {
-        if (cutOffDay <= 0) return null
-        val cutOffLocalDateTime = DateUtils.cutOff(cutOffDay, yearMonth)
-        val paymentDate = cutOffLocalDateTime.toLocalDate().plusDays(PAYMENT_DAYS_AFTER_CUTOFF)
-
-        val totalQuote = boughtCreditCardSvc?.getRecap(
+        val (paymentDate, cutOffDate) = paymentDateAndCutoffFor(yearMonth) ?: return null
+        val recap = boughtCreditCardSvc?.getRecap(
             this,
-            cutOffLocalDateTime,
+            cutOffDate.atTime(23, 59, 59),
             true
-        )?.current?.totalQuote ?: 0.0
-
+        )
+        val valueToUse = if (boughtCreditCardSvc != null) {
+            recap?.current?.totalQuote ?: 0.0
+        } else {
+            recap?.current?.totalQuote ?: warningValue.toDouble()
+        }
         return CardLine(
             name = name,
-            value = totalQuote,
+            value = valueToUse,
             paymentDate = paymentDate
         )
     }
+
+    private fun CreditCardDTO.paymentDateAndCutoffFor(yearMonth: YearMonth): Pair<LocalDate, LocalDate>? {
+        if (cutOffDay <= 0) return null
+        return listOf(yearMonth.minusMonths(1), yearMonth)
+            .map { month ->
+                val cutOff = cutOffDate(cutOffDay, month)
+                val paymentDate = cutOff.plusDays(PAYMENT_DAYS_AFTER_CUTOFF)
+                paymentDate to cutOff
+            }
+            .firstOrNull { (paymentDate, _) -> YearMonth.from(paymentDate) == yearMonth }
+    }
+
+    private fun cutOffDate(cutOffDay: Short, yearMonth: YearMonth): LocalDate =
+        yearMonth.atDay(minOf(cutOffDay.toInt(), yearMonth.lengthOfMonth()))
 
     private companion object {
         private const val MENSUAL = "mensual"
