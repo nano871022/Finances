@@ -1,13 +1,14 @@
 package co.com.japl.module.credit.views.recap
 
-import android.annotation.SuppressLint
 import android.content.res.Configuration
 import android.os.Build
 import android.view.MotionEvent
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -49,36 +50,31 @@ import java.math.BigDecimal
 import java.time.YearMonth
 import co.com.japl.ui.components.FieldView
 
-@SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
-fun Recap(viewModel:RecapViewModel){
+fun Recap(viewModel: RecapViewModel) {
     val loader = remember { viewModel.loader }
     OnResumeEffect {
         viewModel.execute()
     }
 
-    LoadingProgress(
-        message = R.string.load_data,
-        showProgress = loader,
-        validateData = { viewModel.listCredits.isNotEmpty() },
-        messageNoData = R.string.no_data
-    ) {
-        Body(viewModel)
-    }
-}
-
-@Composable
-private fun Body(viewModel:RecapViewModel){
-    Scaffold(floatingActionButton = {
-        Buttons(viewModel)
-    }) {
-        if(viewModel.listCredits.isEmpty()){
-            Column {
-                Text(text = stringResource(R.string.no_data),
-                modifier = Modifier.fillMaxWidth().padding(it))
+    Scaffold(
+        floatingActionButton = {
+            Buttons(viewModel)
+        }
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            LoadingProgress(
+                message = R.string.load_data,
+                showProgress = loader,
+                validateData = { viewModel.listCredits.isNotEmpty() },
+                messageNoData = R.string.no_data
+            ) {
+                List(viewModel.listCredits, yearMonth = viewModel.yearMonth)
             }
-    }else{
-            List(viewModel.listCredits, yearMonth = viewModel.yearMonth)
         }
     }
 }

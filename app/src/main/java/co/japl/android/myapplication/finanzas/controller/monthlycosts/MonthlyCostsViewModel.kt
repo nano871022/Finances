@@ -90,7 +90,7 @@ class MonthlyCostsViewModel @Inject constructor(
 
     private fun creditsFor(yearMonth: YearMonth): List<CreditLine> =
         creditSvc.getCreditEnable(yearMonth).orEmpty()
-            .map { credit -> credit.toLine(yearMonth) }
+            .map { credit -> credit.toLine() }
 
     private fun cardsFor(yearMonth: YearMonth): List<CardLine> =
         creditCardSvc.getAll().orEmpty()
@@ -198,13 +198,13 @@ class MonthlyCostsViewModel @Inject constructor(
         rawPaids: List<PaidLine>,
         isFirst: Boolean
     ): QuincenaLines {
-        val belongsToQuincena: (Int) -> Boolean = { day ->
-            if (isFirst) day < SECOND_QUINCENA_START_DAY else day >= SECOND_QUINCENA_START_DAY
+        val belongsToQuincena: (LocalDate) -> Boolean = { date ->
+            if (isFirst) date.dayOfMonth < SECOND_QUINCENA_START_DAY else date.dayOfMonth >= SECOND_QUINCENA_START_DAY
         }
-        val quincenaIncomes = incomes.filter { belongsToQuincena(it.day) }
-        val quincenaCredits = credits.filter { belongsToQuincena(it.paymentDate.dayOfMonth) }
-        val quincenaCards = cards.filter { belongsToQuincena(it.paymentDate.dayOfMonth) }
-        val quincenaPaids = groupPaidsByName(rawPaids.filter { belongsToQuincena(it.date.dayOfMonth) })
+        val quincenaIncomes = incomes.filter { belongsToQuincena(selectedYearMonth.atDay(it.day)) }
+        val quincenaCredits = credits.filter { belongsToQuincena(it.paymentDate) }
+        val quincenaCards = cards.filter { belongsToQuincena(it.paymentDate) }
+        val quincenaPaids = groupPaidsByName(rawPaids.filter { belongsToQuincena(it.date) })
 
         return QuincenaLines(
             incomes = quincenaIncomes,
@@ -242,12 +242,12 @@ class MonthlyCostsViewModel @Inject constructor(
     private fun InputDTO.toLine(value: Double, day: Int, frequency: String): IncomeLine =
         IncomeLine(name = name, value = value, day = day, frequency = frequency)
 
-    private fun CreditDTO.toLine(yearMonth: YearMonth): CreditLine {
-        val paymentDay = minOf(date.dayOfMonth, yearMonth.lengthOfMonth())
+    private fun CreditDTO.toLine(): CreditLine {
+        val paymentDate = date.plusDays(PAYMENT_DAYS_AFTER_CUTOFF)
         return CreditLine(
             name = name,
             value = quoteValue.toDouble(),
-            paymentDate = yearMonth.atDay(paymentDay)
+            paymentDate = paymentDate
         )
     }
 

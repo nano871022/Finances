@@ -1,6 +1,7 @@
 package co.com.japl.module.credit.controllers.recap
 
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.navigation.NavController
@@ -27,7 +28,7 @@ class RecapViewModel @Inject constructor(
 
     val loader = mutableStateOf(true)
     val progress = mutableFloatStateOf(0f)
-    val listCredits = mutableListOf<RecapCreditDTO>()
+    val listCredits = mutableStateListOf<RecapCreditDTO>()
 
     fun addCredit() {
         navController?.let( CreditList::addCredit)
@@ -48,16 +49,18 @@ class RecapViewModel @Inject constructor(
     }
 
     suspend fun load() {
-        creditsSvc?.let { svc ->
-            progress.floatValue = 0.2f
-            withContext(Dispatchers.IO) {
-                svc.getCreditsEnables(yearMonth)
-            }.takeIf { it.isNotEmpty() }?.let {
+        try {
+            creditsSvc?.let { svc ->
+                progress.floatValue = 0.2f
+                val result = withContext(Dispatchers.IO) {
+                    svc.getCreditsEnables(yearMonth)
+                }
                 progress.floatValue = 0.7f
                 listCredits.clear()
                 progress.floatValue = 0.8f
-                listCredits.addAll(it)
+                listCredits.addAll(result)
             }
+        } finally {
             progress.floatValue = 0.9f
             loader.value = false
         }
