@@ -121,7 +121,19 @@
         android:name="co.com.japl.module.creditcard.fragments.QuoteBoughtFragment"
         android:label="@string/add_buy"
         tools:layout="@layout/buys_credit_card" >
-        <deepLink app:uri="android-app://co.com.japl.finanzas.module.app/bought"/>
+        <argument
+            android:name="CreditCardCode"
+            app:argType="string"
+            android:defaultValue="0" />
+        <argument
+            android:name="CreditCardName"
+            app:argType="string"
+            android:defaultValue="" />
+        <argument
+            android:name="bought_id_credit_card"
+            app:argType="integer"
+            android:defaultValue="0" />
+        <deepLink app:uri="android-app://co.com.japl.finanzas.module.app/bought?CreditCardCode={CreditCardCode}&amp;CreditCardName={CreditCardName}&amp;bought_id_credit_card={bought_id_credit_card}"/>
     </fragment>
 
     <fragment
@@ -183,7 +195,15 @@
         android:name="co.com.japl.module.creditcard.fragments.CashAdvanceSaveFragment"
         android:label="@string/cash_advance"
         tools:layout="@layout/cash_advance_credit_card" >
-        <deepLink app:uri="android-app://co.com.japl.finanzas.module.app/cashAdvanceBought"/>
+        <argument
+            android:name="cod_credit_card"
+            app:argType="string"
+            android:defaultValue="0" />
+        <argument
+            android:name="cod_bought"
+            app:argType="string"
+            android:defaultValue="0" />
+        <deepLink app:uri="android-app://co.com.japl.finanzas.module.app/cashAdvanceBought?cod_credit_card={cod_credit_card}&amp;cod_bought={cod_bought}"/>
     </fragment>
 
 
@@ -370,7 +390,15 @@
         android:name="co.com.japl.module.paid.fragments.PaidFragment"
         android:label="@string/paid"
         tools:layout="@layout/fragment_paid" >
-        <deepLink app:uri="android-app://co.com.japl.finanzas.module.app/paid/form"/>
+        <argument
+            android:name="code_account"
+            app:argType="integer"
+            android:defaultValue="0" />
+        <argument
+            android:name="code_paid"
+            app:argType="integer"
+            android:defaultValue="0" />
+        <deepLink app:uri="android-app://co.com.japl.finanzas.module.app/paid/form?code_account={code_account}&amp;code_paid={code_paid}"/>
     </fragment>
     <fragment
         android:id="@+id/menu_item_paids"

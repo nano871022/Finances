@@ -211,25 +211,25 @@ class MonthlyCostsViewModelTest {
     // ------------------------------------------------------------------- cards
 
     @Test
-    fun `when_card_cutoff_day_is_20_then_payment_is_on_november_4`() {
+    fun `when_card_cutoff_day_is_20_then_payment_is_on_november_7`() {
         val state = loadedState(
             viewModel(cards = listOf(card(cutOffDay = 20)))
         )
 
         assertEquals(
-            LocalDate.of(2026, 11, 4),
+            LocalDate.of(2026, 11, 7),
             state.summary?.cards?.single()?.paymentDate
         )
     }
 
     @Test
-    fun `when_card_cutoff_day_is_5_then_payment_is_on_november_20`() {
+    fun `when_card_cutoff_day_is_5_then_payment_is_on_november_23`() {
         val state = loadedState(
             viewModel(cards = listOf(card(cutOffDay = 5)))
         )
 
         assertEquals(
-            LocalDate.of(2026, 11, 20),
+            LocalDate.of(2026, 11, 23),
             state.summary?.cards?.single()?.paymentDate
         )
     }
@@ -328,6 +328,31 @@ class MonthlyCostsViewModelTest {
         assertEquals("Ingreso Anual", jan27State.summary?.incomes?.single()?.name)
     }
 
+    @Test
+    fun `when_multiple_paids_with_same_name_exist_then_they_are_grouped_and_summed`() {
+        val vm = viewModel(
+            accounts = listOf(account()),
+            paids = mapOf(
+                ACCOUNT_ID to listOf(
+                    paid(name = "Mercado", date = LocalDate.of(2026, 11, 5), value = 100_000.0),
+                    paid(name = "Mercado", date = LocalDate.of(2026, 11, 10), value = 150_000.0),
+                    paid(name = "Mercado", date = LocalDate.of(2026, 11, 20), value = 80_000.0)
+                )
+            )
+        )
+        val state = loadedState(vm)
+
+        assertEquals(1, state.summary?.paids?.size)
+        assertEquals("Mercado", state.summary?.paids?.single()?.name)
+        assertEquals(330_000.0, state.summary?.paids?.single()?.value ?: 0.0, DELTA)
+
+        assertEquals(1, state.quincenal?.quincena1?.paids?.size)
+        assertEquals(250_000.0, state.quincenal?.quincena1?.paids?.single()?.value ?: 0.0, DELTA)
+
+        assertEquals(1, state.quincenal?.quincena2?.paids?.size)
+        assertEquals(80_000.0, state.quincenal?.quincena2?.paids?.single()?.value ?: 0.0, DELTA)
+    }
+
     // --------------------------------------------------------------- quincenal
 
     @Test
@@ -356,7 +381,7 @@ class MonthlyCostsViewModelTest {
     }
 
     @Test
-    fun `when_quincenal_income_exists_then_first_quincena_has_day_15_income`() {
+    fun `when_quincenal_income_exists_then_first_quincena_has_day_1_income`() {
         val state = loadedState(
             viewModel(
                 accounts = listOf(account()),
@@ -364,7 +389,7 @@ class MonthlyCostsViewModelTest {
             )
         )
 
-        assertEquals(15, state.quincenal?.quincena1?.incomes?.single()?.day)
+        assertEquals(1, state.quincenal?.quincena1?.incomes?.single()?.day)
     }
 
     @Test

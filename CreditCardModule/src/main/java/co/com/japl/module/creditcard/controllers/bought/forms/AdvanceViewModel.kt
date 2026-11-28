@@ -207,33 +207,49 @@ class AdvanceViewModel(private val savedStateHandle: SavedStateHandle?=null, pri
             ?.let { validate = false; value = false }
         dateBought.validate().not().or(dateBought.error.value).takeIf { it }
             ?.let { validate = false }
-        calculateValues(month,value)
+
+        val monthVal = monthProduct.value.value.trim().toIntOrNull() ?: 0
+        if (monthVal <= 0) {
+            month = false
+            validate = false
+        }
+
+        val valueVal = NumbersUtil.toDouble(valueProduct.value.value)
+        if (valueVal <= 0.0) {
+            value = false
+            validate = false
+        }
+
+        calculateValues(month, value)
         createNewDTO()
     }
     private fun calculateValues(month:Boolean,value: Boolean) {
         if (month && value) {
-            val month = NumbersUtil.toLong(monthProduct.value.value).toInt()
-            val value = NumbersUtil.toBigDecimal(valueProduct.value.value)
+            val monthInt = monthProduct.value.value.trim().toIntOrNull() ?: 0
+            val valBigDecimal = NumbersUtil.toBigDecimal(valueProduct.value.value)
+            if (monthInt <= 0 || valBigDecimal.toDouble() <= 0.0) {
+                return
+            }
             boughtSvc?.let {
                 taxDto?.let { taxDto ->
                     val quoteBought = it.quoteValue(
                         taxDto?.id!!,
-                        month.toShort(),
-                        value.toDouble(),
+                        monthInt.toShort(),
+                        valBigDecimal.toDouble(),
                         taxDto?.kindOfTax!!,
                         taxDto?.kind!!
                     )
                     val interestBought = it.interestValue(
                         taxDto?.id!!,
-                        month.toShort(),
-                        value.toDouble(),
+                        monthInt.toShort(),
+                        valBigDecimal.toDouble(),
                         taxDto?.kindOfTax!!,
                         taxDto?.kind!!
                     )
                     val capitalBought = it.capitalValue(
                         taxDto?.id!!,
-                        month.toShort(),
-                        value.toDouble(),
+                        monthInt.toShort(),
+                        valBigDecimal.toDouble(),
                         taxDto?.kindOfTax!!,
                         taxDto?.kind!!
                     )

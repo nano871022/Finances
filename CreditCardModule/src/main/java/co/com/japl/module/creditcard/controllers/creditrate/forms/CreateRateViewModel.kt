@@ -57,16 +57,22 @@ class CreateRateViewModel(private val codeCreditCard:Int?, private val codeCredi
 
     fun save() {
         validate()
-        _creditRateDto?.let {
-            creditRateSvc?.let { svc ->
-                if (save) {
+        if (save) {
+            _creditRateDto?.let {
+                creditRateSvc?.let { svc ->
                     if (it.id == 0) {
                         create(it)
-                    }else{
+                    } else {
                         update(it)
                     }
                 }
             }
+        } else {
+            Toast.makeText(
+                navCompiler?.context,
+                "Por favor verifique los campos requeridos marcados en rojo.",
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -113,8 +119,11 @@ class CreateRateViewModel(private val codeCreditCard:Int?, private val codeCredi
        creditRateKindError.value = creditRateKind.value.isEmpty()
        
        if (periodShow.value) {
-           advanceValueError.value = advanceValue.value.isNotEmpty() && (!NumbersUtil.isNumber(advanceValue.value) || advanceValue.value.toDouble() < 0.0)
+           periodError.value = period.value.trim().isEmpty() || !NumbersUtil.isNumber(period.value.trim()) || (period.value.trim().toShortOrNull() ?: 0) <= 0
+           advanceValueError.value = advanceValue.value.trim().isEmpty() || !NumbersUtil.isNumber(advanceValue.value.trim()) || (advanceValue.value.trim().toDoubleOrNull() ?: 0.0) <= 0.0
        } else {
+           periodError.value = false
+           period.value = ""
            advanceValueError.value = false
            advanceValue.value = ""
        }

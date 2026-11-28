@@ -64,7 +64,8 @@ class MonthlyCostsViewModel @Inject constructor(
         }
         val credits = creditsFor(yearMonth)
         val cards = cardsFor(yearMonth)
-        val paids = paidsFor(accounts.map { it.id }, yearMonth)
+        val rawPaids = rawPaidsFor(accounts.map { it.id }, yearMonth)
+        val paids = groupPaidsByName(rawPaids)
 
         val summary = MonthlyCostsSummary(
             yearMonth = yearMonth,
@@ -75,7 +76,7 @@ class MonthlyCostsViewModel @Inject constructor(
             totals = totalsOf(incomes, credits, cards, paids)
         )
 
-        val quincenal = quincenalFor(yearMonth, incomes, credits, cards, paids)
+        val quincenal = quincenalFor(yearMonth, incomes, credits, cards, rawPaids)
 
         _uiState.value = MonthlyCostsUiState(
             summary = summary,
@@ -96,16 +97,26 @@ class MonthlyCostsViewModel @Inject constructor(
             .filter { it.status }
             .mapNotNull { card -> card.toLine(yearMonth) }
 
-    private fun paidsFor(accountIds: List<Int>, yearMonth: YearMonth): List<PaidLine> =
+    private fun rawPaidsFor(accountIds: List<Int>, yearMonth: YearMonth): List<PaidLine> =
         accountIds.flatMap { accountId ->
             paidSvc.get(accountId, yearMonth).orEmpty().map { paid ->
                 PaidLine(
-                    name = paid.itemName,
+                    name = paid.itemName.trim(),
                     value = paid.itemValue,
                     date = paid.datePaid.toLocalDate()
                 )
             }
         }
+
+    private fun groupPaidsByName(paids: List<PaidLine>): List<PaidLine> =
+        paids.groupBy { it.name }
+            .map { (name, group) ->
+                PaidLine(
+                    name = name,
+                    value = group.sumOf { it.value },
+                    date = group.maxOf { it.date }
+                )
+            }
 
     private fun incomeLines(input: InputDTO, yearMonth: YearMonth): List<IncomeLine> {
         if (!input.isValidFor(yearMonth)) return emptyList()
@@ -114,7 +125,7 @@ class MonthlyCostsViewModel @Inject constructor(
         val value = input.value.toDouble()
         return when {
             isQuincenal(frequency) -> listOf(
-                input.toLine(value, FIRST_QUINCENA_LAST_DAY, frequency),
+                input.toLine(value, FIRST_QUINCENA_DAY, frequency),
                 input.toLine(value, yearMonth.lengthOfMonth(), frequency)
             )
             isSemestral(frequency) -> if (input.isRecurrentMonth(yearMonth, SEMESTRAL_PERIOD_MONTHS)) {
@@ -173,27 +184,27 @@ class MonthlyCostsViewModel @Inject constructor(
         incomes: List<IncomeLine>,
         credits: List<CreditLine>,
         cards: List<CardLine>,
-        paids: List<PaidLine>
+        rawPaids: List<PaidLine>
     ): MonthlyCostsQuincenal = MonthlyCostsQuincenal(
         yearMonth = yearMonth,
-        quincena1 = quincenaLines(incomes, credits, cards, paids, isFirst = true),
-        quincena2 = quincenaLines(incomes, credits, cards, paids, isFirst = false)
+        quincena1 = quincenaLines(incomes, credits, cards, rawPaids, isFirst = true),
+        quincena2 = quincenaLines(incomes, credits, cards, rawPaids, isFirst = false)
     )
 
     private fun quincenaLines(
         incomes: List<IncomeLine>,
         credits: List<CreditLine>,
         cards: List<CardLine>,
-        paids: List<PaidLine>,
+        rawPaids: List<PaidLine>,
         isFirst: Boolean
     ): QuincenaLines {
         val belongsToQuincena: (Int) -> Boolean = { day ->
-            if (isFirst) day <= FIRST_QUINCENA_LAST_DAY else day > FIRST_QUINCENA_LAST_DAY
+            if (isFirst) day < SECOND_QUINCENA_START_DAY else day >= SECOND_QUINCENA_START_DAY
         }
         val quincenaIncomes = incomes.filter { belongsToQuincena(it.day) }
         val quincenaCredits = credits.filter { belongsToQuincena(it.paymentDate.dayOfMonth) }
         val quincenaCards = cards.filter { belongsToQuincena(it.paymentDate.dayOfMonth) }
-        val quincenaPaids = paids.filter { belongsToQuincena(it.date.dayOfMonth) }
+        val quincenaPaids = groupPaidsByName(rawPaids.filter { belongsToQuincena(it.date.dayOfMonth) })
 
         return QuincenaLines(
             incomes = quincenaIncomes,
@@ -282,9 +293,10 @@ class MonthlyCostsViewModel @Inject constructor(
         private const val QUINCENAL = "quincenal"
         private const val SEMESTRAL = "semestral"
         private const val ANUAL = "anual"
-        private const val FIRST_QUINCENA_LAST_DAY = 15
+        private const val FIRST_QUINCENA_DAY = 1
+        private const val SECOND_QUINCENA_START_DAY = 15
         private const val SEMESTRAL_PERIOD_MONTHS = 6L
         private const val ANUAL_PERIOD_MONTHS = 12L
-        private const val PAYMENT_DAYS_AFTER_CUTOFF = 15L
+        private const val PAYMENT_DAYS_AFTER_CUTOFF = 18L
     }
 }
