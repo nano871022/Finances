@@ -26,6 +26,18 @@ class LLMServiceImpl @Inject constructor(
         }
     }
 
+    override suspend fun getAiResponse(systemPrompt: String, userPrompt: String, model: String?): Result<String> {
+        Log.d(this::javaClass.name, "getAiResponse with systemPrompt:\n$systemPrompt\nuserPrompt:\n$userPrompt")
+        if (!prefs.llmEnabled) {
+            return Result.failure(Exception("LLM is disabled"))
+        }
+        val type = try { LLMType.valueOf(prefs.llmType) } catch (e: Exception) { LLMType.GEMINI }
+        return when (type) {
+            LLMType.GEMINI -> geminiService.getAiResponse(systemPrompt, userPrompt, model)
+            LLMType.DEEPSEEK -> deepSeekService.getAiResponse(systemPrompt, userPrompt, model)
+        }
+    }
+
     override suspend fun getModels(): Result<List<String>> {
         val type = try { LLMType.valueOf(prefs.llmType) } catch (e: Exception) { LLMType.GEMINI }
         return when (type) {

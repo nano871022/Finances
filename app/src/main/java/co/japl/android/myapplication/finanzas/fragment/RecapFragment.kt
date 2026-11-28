@@ -13,6 +13,7 @@ import co.com.japl.finances.iports.inbounds.recap.IRecapPort
 import co.com.japl.finances.iports.inbounds.inputs.IAccountPort
 import co.com.japl.finances.iports.inbounds.creditcard.ICreditCardPort
 import co.com.japl.finances.iports.inbounds.creditcard.bought.IBoughtPort
+import co.com.japl.finances.iports.inbounds.common.ITransactionAnalysisPort
 import co.com.japl.ui.theme.MaterialThemeComposeUI
 import co.japl.android.myapplication.finanzas.ApplicationInitial
 import co.japl.android.myapplication.finanzas.controller.recap.RecapViewModel
@@ -30,6 +31,8 @@ class RecapFragment @Inject constructor() : Fragment() {
     lateinit var accountSvc: IAccountPort
     @Inject
     lateinit var creditCardSvc: ICreditCardPort
+    @Inject
+    lateinit var transactionAnalysisSvc: ITransactionAnalysisPort
 
     private val recapViewModel by lazy {
         RecapViewModel(
@@ -38,6 +41,7 @@ class RecapFragment @Inject constructor() : Fragment() {
             ApplicationInitial.prefs,
             accountSvc,
             creditCardSvc,
+            transactionAnalysisSvc,
             findNavController()
         )
     }

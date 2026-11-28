@@ -1,8 +1,11 @@
 ﻿package co.japl.android.myapplication.finanzas.controller.recap
 
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
 import co.com.japl.finances.iports.dtos.RecapDTO
 import co.com.japl.finances.iports.dtos.CreditCardDTO
@@ -10,6 +13,7 @@ import co.com.japl.finances.iports.inbounds.recap.IRecapPort
 import co.com.japl.finances.iports.inbounds.inputs.IAccountPort
 import co.com.japl.finances.iports.inbounds.creditcard.ICreditCardPort
 import co.com.japl.finances.iports.inbounds.creditcard.bought.IBoughtPort
+import co.com.japl.finances.iports.inbounds.common.ITransactionAnalysisPort
 import co.com.japl.ui.Prefs
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -23,6 +27,7 @@ class RecapViewModel @Inject constructor(
     private val prefs: Prefs,
     private val accountSvc: IAccountPort? = null,
     private val creditCardSvc: ICreditCardPort? = null,
+    private val transactionAnalysisSvc: ITransactionAnalysisPort? = null,
     val navController: NavController? = null
 ) : ViewModel() {
 
@@ -48,6 +53,49 @@ class RecapViewModel @Inject constructor(
     val totalCreditCard: Double get() = _recap?.totalQuoteCreditCard ?: 0.0
     val warningValue: Double get() = _recap?.warningValueCreditCard ?: 0.0
     val totalToPay: Double get() = totalPayed + totalCredits + totalCreditCard
+
+    val isLlmConfigured: Boolean get() = transactionAnalysisSvc?.isLlmConfigured() ?: (prefs.llmEnabled && prefs.llmApiKey.isNotBlank())
+
+    val showAiInputDialog = mutableStateOf(false)
+    val aiInputText = mutableStateOf("")
+    val aiProcessing = mutableStateOf(false)
+    val aiErrorMessage = mutableStateOf<String?>(null)
+    val aiStatusMessage = mutableStateOf<String?>(null)
+
+    fun clearAiInput() {
+        aiInputText.value = ""
+        aiErrorMessage.value = null
+        aiStatusMessage.value = null
+        aiProcessing.value = false
+    }
+
+    fun processAiTransaction(context: Context) {
+        val text = aiInputText.value.trim()
+        if (text.isEmpty()) return
+        aiProcessing.value = true
+        aiErrorMessage.value = null
+        aiStatusMessage.value = null
+        viewModelScope.launch {
+            val result = transactionAnalysisSvc?.analyzeAndExecute(text) { status ->
+                aiStatusMessage.value = status
+            }
+            aiProcessing.value = false
+            aiStatusMessage.value = null
+            result?.fold(
+                onSuccess = { message ->
+                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                    clearAiInput()
+                    showAiInputDialog.value = false
+                    reload()
+                },
+                onFailure = { error ->
+                    aiErrorMessage.value = error.message ?: "Error al procesar la transacción"
+                }
+            ) ?: run {
+                aiErrorMessage.value = "Servicio no disponible"
+            }
+        }
+    }
 
     fun setRecap(recap: RecapDTO) {
         _recap = recap

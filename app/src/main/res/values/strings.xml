@@ -590,4 +590,11 @@
     <string name="day">Día</string>
     <string name="date_pay">Fecha de pago</string>
     <string name="no_data_month">No hay datos para este mes</string>
+
+    <!-- LLM Quick Transaction -->
+    <string name="llm_transaction_input" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Ingreso con IA</string>
+    <string name="llm_dialog_title" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Ingrese información de su compra o pago</string>
+    <string name="llm_dialog_placeholder" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Ej: compra de 70000 en tenis el dia de ayer, o pago servicio publicos 80000 el dia de hoy</string>
+    <string name="llm_dialog_legend" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Debe especificar cuenta y tarjeta de crédito usadas. Si no se especifica y solo tiene una, se asignará a esa automáticamente.</string>
+    <string name="llm_dialog_process" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Ingresar</string>
 </resources>
