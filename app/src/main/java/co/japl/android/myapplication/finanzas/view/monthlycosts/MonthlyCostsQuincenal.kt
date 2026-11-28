@@ -23,7 +23,8 @@ internal fun QuincenalContent(quincenal: MonthlyCostsQuincenal?) {
 
     Text(
         text = monthYearLabel(quincenal.yearMonth),
-        style = MaterialTheme.typography.titleMedium
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onBackground
     )
 
     QuincenaBlock(
@@ -40,7 +41,11 @@ internal fun QuincenalContent(quincenal: MonthlyCostsQuincenal?) {
 @Composable
 internal fun QuincenaBlock(title: String, lines: QuincenaLines) {
     Column(verticalArrangement = Arrangement.spacedBy(Dimensions.PADDING_SHORT)) {
-        Text(text = title, style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground
+        )
 
         if (lines.incomes.isNotEmpty()) {
             GroupHeader(stringResource(id = R.string.section_incomes))

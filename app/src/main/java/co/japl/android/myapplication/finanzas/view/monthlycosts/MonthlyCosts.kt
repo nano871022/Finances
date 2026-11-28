@@ -60,6 +60,7 @@ internal fun MonthlyCostsScreen(
         Text(
             text = stringResource(id = R.string.monthly_costs_title),
             style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(
                 start = Dimensions.PADDING_SHORT,
                 end = Dimensions.PADDING_SHORT,

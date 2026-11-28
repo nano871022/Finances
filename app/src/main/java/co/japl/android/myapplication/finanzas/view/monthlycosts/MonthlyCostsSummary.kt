@@ -21,7 +21,8 @@ internal fun SummaryContent(summary: MonthlyCostsSummary?) {
 
     Text(
         text = monthYearLabel(summary.yearMonth),
-        style = MaterialTheme.typography.titleMedium
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onBackground
     )
 
     Section(

@@ -107,10 +107,17 @@ internal fun SelectorField(
     var expanded by remember { mutableStateOf(false) }
 
     Column(modifier = modifier) {
-        Text(text = label, style = MaterialTheme.typography.labelMedium)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onBackground
+        )
         Box {
             TextButton(onClick = { expanded = true }) {
-                Text(text = value)
+                Text(
+                    text = value,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 items { expanded = false }
@@ -127,7 +134,11 @@ internal fun Section(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(text = title, style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground
+        )
         content()
         HorizontalDivider(modifier = Modifier.padding(top = Dimensions.PADDING_SHORT))
         TotalRow(label = totalLabel, value = total)
@@ -174,11 +185,16 @@ internal fun TotalRow(label: String, value: Double) {
             .padding(vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(text = label, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onBackground
+        )
         Text(
             text = NumbersUtil.COPtoString(value),
             style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground
         )
     }
 }
@@ -192,14 +208,22 @@ internal fun AmountRow(name: String, detail: String, value: Double) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = name, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = name,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
             Text(
                 text = detail,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Text(text = NumbersUtil.COPtoString(value), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text = NumbersUtil.COPtoString(value),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onBackground
+        )
     }
 }
 
