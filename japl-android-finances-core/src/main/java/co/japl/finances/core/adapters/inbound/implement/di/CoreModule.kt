@@ -339,4 +339,10 @@ abstract class CoreModule {
     @Binds
     abstract fun bindInboundGoogleSignInService(impl: co.japl.finances.core.adapters.inbound.implement.common.GoogleSignInServiceImpl): IGoogleSignInService
 
+    @Binds
+    abstract fun bindTransactionAnalysisPort(impl: co.japl.finances.core.adapters.inbound.implement.common.TransactionAnalysisImpl): co.com.japl.finances.iports.inbounds.common.ITransactionAnalysisPort
+
+    @Binds
+    abstract fun bindUserCaseTransactionAnalysis(impl: co.japl.finances.core.usercases.implement.common.TransactionAnalysisUseCase): co.japl.finances.core.usercases.interfaces.common.ITransactionAnalysis
+
 }

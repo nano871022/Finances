@@ -6,22 +6,29 @@ import android.content.res.Configuration
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import co.com.japl.ui.components.LoadingProgress
 import co.com.japl.ui.components.OnResumeEffect
 import androidx.compose.material3.Surface
@@ -33,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -78,23 +86,43 @@ fun Recap(model:RecapViewModel= viewModel()) {
                 PieceOfPieDraw(model.recap)
             }
 
-            if (model.hasAccounts.value || model.hasCreditCards.value) {
-                FloatingActionButton(
-                    onClick = { showCreateMenu.value = true },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(16.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = stringResource(id = R.string.add)
-                    )
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                if (model.isLlmConfigured) {
+                    FloatingActionButton(
+                        onClick = {
+                            model.clearAiInput()
+                            model.showAiInputDialog.value = true
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_baseline_ai_24),
+                            contentDescription = stringResource(id = R.string.llm_transaction_input)
+                        )
+                    }
+                }
+
+                if (model.hasAccounts.value || model.hasCreditCards.value) {
+                    FloatingActionButton(
+                        onClick = { showCreateMenu.value = true }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = stringResource(id = R.string.add)
+                        )
+                    }
                 }
             }
         }
     }
 
     DialogStart(model)
+    AiTransactionDialog(model)
 
     if (showCreateMenu.value) {
         Dialog(onDismissRequest = {
@@ -395,3 +423,129 @@ fun PreviewRecapDark() {
         Recap(model)
     }
 }
+
+@Composable
+private fun AiTransactionDialog(model: RecapViewModel) {
+    val context = LocalContext.current
+    if (model.showAiInputDialog.value) {
+        Dialog(onDismissRequest = {
+            if (!model.aiProcessing.value) {
+                model.showAiInputDialog.value = false
+            }
+        }) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.padding(Dimensions.PADDING_SHORT)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .padding(16.dp)
+                        .fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.llm_dialog_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(
+                            onClick = {
+                                if (!model.aiProcessing.value) {
+                                    model.showAiInputDialog.value = false
+                                }
+                            },
+                            enabled = !model.aiProcessing.value
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(id = R.string.close)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    OutlinedTextField(
+                        value = model.aiInputText.value,
+                        onValueChange = { model.aiInputText.value = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(120.dp),
+                        placeholder = {
+                            Text(
+                                text = stringResource(id = R.string.llm_dialog_placeholder),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        },
+                        enabled = !model.aiProcessing.value,
+                        maxLines = 5
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = stringResource(id = R.string.llm_dialog_legend),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    model.aiStatusMessage.value?.let { status ->
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = status,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+
+                    model.aiErrorMessage.value?.let { error ->
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = error,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(
+                            onClick = { model.showAiInputDialog.value = false },
+                            enabled = !model.aiProcessing.value
+                        ) {
+                            Text(text = stringResource(id = R.string.cancel))
+                        }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Button(
+                            onClick = {
+                                model.processAiTransaction(context)
+                            },
+                            enabled = model.aiInputText.value.isNotBlank() && !model.aiProcessing.value
+                        ) {
+                            if (model.aiProcessing.value) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                            } else {
+                                Text(text = stringResource(id = R.string.llm_dialog_process))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+

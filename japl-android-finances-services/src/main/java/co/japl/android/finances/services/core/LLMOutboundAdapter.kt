@@ -24,6 +24,16 @@ class LLMOutboundAdapter @Inject constructor() : ILLMOutboundPort {
         }
     }
 
+    override suspend fun getAiResponse(config: LLMConfigDTO, systemPrompt: String, userPrompt: String): Result<String> = withContext(Dispatchers.IO) {
+        val apiKey = config.apiKey
+        if (apiKey.isEmpty()) return@withContext Result.failure(Exception("API Key is empty"))
+
+        when (config.type) {
+            LLMType.GEMINI -> getGeminiResponse(config, userPrompt, systemPrompt)
+            LLMType.DEEPSEEK -> getDeepSeekResponse(config, userPrompt, systemPrompt)
+        }
+    }
+
     override suspend fun getModels(config: LLMConfigDTO): Result<List<String>> = withContext(Dispatchers.IO) {
         val apiKey = config.apiKey
         if (apiKey.isEmpty()) return@withContext Result.failure(Exception("API Key is empty"))
@@ -34,7 +44,7 @@ class LLMOutboundAdapter @Inject constructor() : ILLMOutboundPort {
         }
     }
 
-    private fun getGeminiResponse(config: LLMConfigDTO, prompt: String): Result<String> {
+    private fun getGeminiResponse(config: LLMConfigDTO, prompt: String, systemPrompt: String? = null): Result<String> {
         val model = config.model ?: "gemini-1.5-flash"
         val baseUrl = config.url ?: "https://generativelanguage.googleapis.com/v1beta/models/"
 
@@ -44,6 +54,16 @@ class LLMOutboundAdapter @Inject constructor() : ILLMOutboundPort {
             connection.requestMethod = "POST"
             connection.setRequestProperty("Content-Type", "application/json")
             connection.doOutput = true
+
+            val requestBodyObj = JSONObject()
+            if (!systemPrompt.isNullOrBlank()) {
+                val sysParts = JSONArray().apply {
+                    put(JSONObject().apply { put("text", systemPrompt) })
+                }
+                requestBodyObj.put("system_instruction", JSONObject().apply {
+                    put("parts", sysParts)
+                })
+            }
 
             val parts = JSONArray().apply {
                 put(JSONObject().apply {
@@ -56,9 +76,8 @@ class LLMOutboundAdapter @Inject constructor() : ILLMOutboundPort {
             val contents = JSONArray().apply {
                 put(content)
             }
-            val requestBody = JSONObject().apply {
-                put("contents", contents)
-            }.toString()
+            requestBodyObj.put("contents", contents)
+            val requestBody = requestBodyObj.toString()
 
             connection.outputStream.use { it.write(requestBody.toByteArray()) }
 
@@ -78,7 +97,10 @@ class LLMOutboundAdapter @Inject constructor() : ILLMOutboundPort {
                 }
                 cleanResponse(lastText.trim())
             } else {
-                throw Exception("Error: ${connection.responseCode} ${connection.errorStream?.bufferedReader()?.readText()}")
+                val retryAfter = connection.getHeaderField("Retry-After")
+                val errorBody = connection.errorStream?.bufferedReader()?.readText().orEmpty()
+                Log.e(this.javaClass.name, "Gemini Error ${connection.responseCode}: $errorBody")
+                throw LLMErrorParser.parse(connection.responseCode, errorBody, retryAfter)
             }
         }
     }
@@ -103,12 +125,14 @@ class LLMOutboundAdapter @Inject constructor() : ILLMOutboundPort {
                 }
                 modelList
             } else {
-                throw Exception("Error: ${connection.responseCode} ${connection.errorStream?.bufferedReader()?.readText()}")
+                val retryAfter = connection.getHeaderField("Retry-After")
+                val errorBody = connection.errorStream?.bufferedReader()?.readText().orEmpty()
+                throw LLMErrorParser.parse(connection.responseCode, errorBody, retryAfter)
             }
         }
     }
 
-    private fun getDeepSeekResponse(config: LLMConfigDTO, prompt: String): Result<String> {
+    private fun getDeepSeekResponse(config: LLMConfigDTO, prompt: String, systemPrompt: String? = null): Result<String> {
         val model = config.model ?: "deepseek-chat"
         val baseUrl = config.url ?: "https://api.deepseek.com/v1/"
 
@@ -123,6 +147,14 @@ class LLMOutboundAdapter @Inject constructor() : ILLMOutboundPort {
             val jsonRequest = JSONObject()
             jsonRequest.put("model", model)
             val messages = JSONArray()
+
+            if (!systemPrompt.isNullOrBlank()) {
+                val sysMessage = JSONObject()
+                sysMessage.put("role", "system")
+                sysMessage.put("content", systemPrompt)
+                messages.put(sysMessage)
+            }
+
             val message = JSONObject()
             message.put("role", "user")
             message.put("content", prompt)
@@ -139,7 +171,10 @@ class LLMOutboundAdapter @Inject constructor() : ILLMOutboundPort {
                 val content = messageObj.getString("content")
                 cleanResponse(content)
             } else {
-                throw Exception("Error: ${connection.responseCode} ${connection.errorStream?.bufferedReader()?.readText()}")
+                val retryAfter = connection.getHeaderField("Retry-After")
+                val errorBody = connection.errorStream?.bufferedReader()?.readText().orEmpty()
+                Log.e(this.javaClass.name, "DeepSeek Error ${connection.responseCode}: $errorBody")
+                throw LLMErrorParser.parse(connection.responseCode, errorBody, retryAfter)
             }
         }
     }
@@ -164,7 +199,9 @@ class LLMOutboundAdapter @Inject constructor() : ILLMOutboundPort {
                 }
                 modelList
             } else {
-                throw Exception("Error: ${connection.responseCode} ${connection.errorStream?.bufferedReader()?.readText()}")
+                val retryAfter = connection.getHeaderField("Retry-After")
+                val errorBody = connection.errorStream?.bufferedReader()?.readText().orEmpty()
+                throw LLMErrorParser.parse(connection.responseCode, errorBody, retryAfter)
             }
         }
     }

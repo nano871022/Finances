@@ -198,13 +198,13 @@ class MonthlyCostsViewModel @Inject constructor(
         rawPaids: List<PaidLine>,
         isFirst: Boolean
     ): QuincenaLines {
-        val belongsToQuincena: (Int) -> Boolean = { day ->
-            if (isFirst) day < SECOND_QUINCENA_START_DAY else day >= SECOND_QUINCENA_START_DAY
+        val belongsToQuincena: (LocalDate) -> Boolean = { date ->
+            if (isFirst) date.dayOfMonth < SECOND_QUINCENA_START_DAY else date.dayOfMonth >= SECOND_QUINCENA_START_DAY
         }
-        val quincenaIncomes = incomes.filter { belongsToQuincena(it.day) }
-        val quincenaCredits = credits.filter { belongsToQuincena(it.paymentDate.dayOfMonth) }
-        val quincenaCards = cards.filter { belongsToQuincena(it.paymentDate.dayOfMonth) }
-        val quincenaPaids = groupPaidsByName(rawPaids.filter { belongsToQuincena(it.date.dayOfMonth) })
+        val quincenaIncomes = incomes.filter { belongsToQuincena(selectedYearMonth.atDay(it.day)) }
+        val quincenaCredits = credits.filter { belongsToQuincena(it.paymentDate) }
+        val quincenaCards = cards.filter { belongsToQuincena(it.paymentDate) }
+        val quincenaPaids = groupPaidsByName(rawPaids.filter { belongsToQuincena(it.date) })
 
         return QuincenaLines(
             incomes = quincenaIncomes,

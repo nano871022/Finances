@@ -22,6 +22,16 @@ class GeminiService @Inject constructor(
         return llmOutboundPort.getAiResponse(config, prompt)
     }
 
+    override suspend fun getAiResponse(systemPrompt: String, userPrompt: String, model: String?): Result<String> {
+        val config = LLMConfigDTO(
+            type = LLMType.GEMINI,
+            apiKey = prefs.llmApiKey,
+            model = model ?: prefs.llmModel.ifEmpty { "gemini-1.5-flash" },
+            url = prefs.llmGeminiUrl
+        )
+        return llmOutboundPort.getAiResponse(config, systemPrompt, userPrompt)
+    }
+
     override suspend fun getModels(): Result<List<String>> {
         val config = LLMConfigDTO(
             type = LLMType.GEMINI,

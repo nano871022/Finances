@@ -22,6 +22,16 @@ class DeepSeekService @Inject constructor(
         return llmOutboundPort.getAiResponse(config, prompt)
     }
 
+    override suspend fun getAiResponse(systemPrompt: String, userPrompt: String, model: String?): Result<String> {
+        val config = LLMConfigDTO(
+            type = LLMType.DEEPSEEK,
+            apiKey = prefs.llmApiKey,
+            model = model ?: prefs.llmModel.ifEmpty { "deepseek-chat" },
+            url = prefs.llmDeepSeekUrl
+        )
+        return llmOutboundPort.getAiResponse(config, systemPrompt, userPrompt)
+    }
+
     override suspend fun getModels(): Result<List<String>> {
         val config = LLMConfigDTO(
             type = LLMType.DEEPSEEK,

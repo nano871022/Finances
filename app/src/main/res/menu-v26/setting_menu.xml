@@ -113,11 +113,6 @@
                     android:title="@string/settings_app" />
 
                 <item
-                    android:id="@+id/item_menu_setting_about_it"
-                    android:icon="@drawable/ic_baseline_info_24"
-                    android:title="@string/about_it" />
-
-                <item
                     android:id="@+id/item_menu_setting_google_login"
                     android:icon="@drawable/ic_baseline_login_24"
                     android:title="@string/title_toolbar_account_google" />
@@ -125,5 +120,10 @@
             </group>
         </menu>
     </item>
+
+    <item
+        android:id="@+id/item_menu_setting_about_it"
+        android:icon="@drawable/ic_baseline_info_24"
+        android:title="@string/about_it" />
 
 </menu>
