@@ -90,7 +90,7 @@ class MonthlyCostsViewModel @Inject constructor(
 
     private fun creditsFor(yearMonth: YearMonth): List<CreditLine> =
         creditSvc.getCreditEnable(yearMonth).orEmpty()
-            .map { credit -> credit.toLine() }
+            .map { credit -> credit.toLine(yearMonth) }
 
     private fun cardsFor(yearMonth: YearMonth): List<CardLine> =
         creditCardSvc.getAll().orEmpty()
@@ -242,12 +242,12 @@ class MonthlyCostsViewModel @Inject constructor(
     private fun InputDTO.toLine(value: Double, day: Int, frequency: String): IncomeLine =
         IncomeLine(name = name, value = value, day = day, frequency = frequency)
 
-    private fun CreditDTO.toLine(): CreditLine {
-        val paymentDate = date.plusDays(PAYMENT_DAYS_AFTER_CUTOFF)
+    private fun CreditDTO.toLine(yearMonth: YearMonth): CreditLine {
+        val paymentDay = minOf(date.dayOfMonth, yearMonth.lengthOfMonth())
         return CreditLine(
             name = name,
             value = quoteValue.toDouble(),
-            paymentDate = paymentDate
+            paymentDate = yearMonth.atDay(paymentDay)
         )
     }
 
