@@ -20,10 +20,13 @@ import javax.inject.Inject
 
 class CreditImpl @Inject constructor(private val creditSvc:ICreditPort, private val additionalSvc:IAdditionalRecapPort, private val interestCalculation: InterestCalculations, private val valuesCalculation: ValuesCalculation): ICredit {
     override fun getAllEnable(period:YearMonth): List<CreditDTO> {
-        return creditSvc.getAllActive(period).map{
-            it.quoteValue += additionalSvc.getListByIdCredit(it.id.toLong()).sumOf { it.value }
-            it
-        }
+        val endOfMonth = LocalDateTime.of(period.year, period.monthValue, 1, 23, 59)
+        return creditSvc.getAllActive(period)
+            .filter { DateUtils.getMonths(it.date, endOfMonth) < it.periods }
+            .map {
+                it.quoteValue += additionalSvc.getListByIdCredit(it.id.toLong()).sumOf { it.value }
+                it
+            }
     }
 
     override fun delete(id: Int): Boolean {

@@ -6,16 +6,20 @@ import android.content.res.Configuration
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.Divider
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import co.com.japl.ui.components.LoadingProgress
@@ -35,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import androidx.core.os.bundleOf
 import androidx.lifecycle.viewmodel.compose.viewModel
 import co.com.japl.finances.iports.dtos.RecapDTO
 import co.com.japl.ui.Prefs
@@ -51,6 +56,11 @@ import co.japl.android.myapplication.finanzas.view.components.PieceOfPieDraw
 fun Recap(model:RecapViewModel= viewModel()) {
     val loading = model.loading
     val showProgress = mutableStateOf(loading)
+    val showCreateMenu = remember { mutableStateOf(false) }
+    val currentStep = remember { mutableStateOf(0) }
+    val showCardSelector = remember { mutableStateOf(false) }
+    val cardSelectorType = remember { mutableStateOf("BOUGHT") }
+    val availableCards = remember { mutableStateOf<List<co.com.japl.finances.iports.dtos.CreditCardDTO>>(emptyList()) }
 
     OnResumeEffect {
         model.reload()
@@ -62,13 +72,189 @@ fun Recap(model:RecapViewModel= viewModel()) {
         validateData = { true },
         messageNoData = R.string.not_data
     ) {
-        Column {
-            CarouselView(model = model)
-            PieceOfPieDraw(model.recap)
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                CarouselView(model = model)
+                PieceOfPieDraw(model.recap)
+            }
+
+            if (model.hasAccounts.value || model.hasCreditCards.value) {
+                FloatingActionButton(
+                    onClick = { showCreateMenu.value = true },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(16.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = stringResource(id = R.string.add)
+                    )
+                }
+            }
         }
     }
 
     DialogStart(model)
+
+    if (showCreateMenu.value) {
+        Dialog(onDismissRequest = {
+            showCreateMenu.value = false
+            currentStep.value = 0
+        }) {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.padding(Dimensions.PADDING_SHORT)
+            ) {
+                Column(modifier = Modifier.padding(Dimensions.PADDING_SHORT)) {
+                    Row {
+                        Text(
+                            text = if (currentStep.value == 0) "Crear Costo / Pago" else "Agregar pago con tarjeta crédito",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(2f)
+                                .align(Alignment.CenterVertically)
+                        )
+
+                        Button(onClick = {
+                            showCreateMenu.value = false
+                            currentStep.value = 0
+                        }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(id = R.string.close)
+                            )
+                        }
+                    }
+                    Divider(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = Dimensions.PADDING_SHORT, bottom = Dimensions.PADDING_SHORT)
+                    )
+
+                    if (currentStep.value == 0) {
+                        if (model.hasAccounts.value) {
+                            TextButton(
+                                onClick = {
+                                    showCreateMenu.value = false
+                                    val bundle = bundleOf("code_account" to 0, "code_paid" to 0)
+                                    model.navController?.navigate(R.id.paidFragment, bundle)
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(text = stringResource(id = R.string.payment_cash), color = MaterialTheme.colorScheme.onSurface)
+                            }
+                        }
+
+                        if (model.hasCreditCards.value) {
+                            TextButton(
+                                onClick = {
+                                    currentStep.value = 1
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(text = stringResource(id = R.string.payment_credit_card), color = MaterialTheme.colorScheme.onSurface)
+                            }
+                        }
+                    } else {
+                        if (model.hasCreditCards.value) {
+                            TextButton(
+                                onClick = {
+                                    showCreateMenu.value = false
+                                    currentStep.value = 0
+                                    val cards = model.getCreditCards()
+                                    if (cards.size == 1) {
+                                        val bundle = bundleOf("CreditCardCode" to cards[0].id.toString(), "CreditCardName" to cards[0].name, "bought_id_credit_card" to 0)
+                                        model.navController?.navigate(R.id.buy_credit_card, bundle)
+                                    } else if (cards.size > 1) {
+                                        availableCards.value = cards
+                                        cardSelectorType.value = "BOUGHT"
+                                        showCardSelector.value = true
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(text = stringResource(id = R.string.add_buy), color = MaterialTheme.colorScheme.onSurface)
+                            }
+
+                            TextButton(
+                                onClick = {
+                                    showCreateMenu.value = false
+                                    currentStep.value = 0
+                                    val cards = model.getCreditCards()
+                                    if (cards.size == 1) {
+                                        val bundle = bundleOf("cod_credit_card" to cards[0].id.toString(), "cod_bought" to "0")
+                                        model.navController?.navigate(R.id.cash_advance_fragment, bundle)
+                                    } else if (cards.size > 1) {
+                                        availableCards.value = cards
+                                        cardSelectorType.value = "ADVANCE"
+                                        showCardSelector.value = true
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(text = stringResource(id = R.string.add_cash_advance), color = MaterialTheme.colorScheme.onSurface)
+                            }
+                        }
+
+                        TextButton(
+                            onClick = {
+                                currentStep.value = 0
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(text = "Volver", color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showCardSelector.value) {
+        Dialog(onDismissRequest = { showCardSelector.value = false }) {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.padding(Dimensions.PADDING_SHORT)
+            ) {
+                Column(modifier = Modifier.padding(Dimensions.PADDING_SHORT)) {
+                    Row {
+                        Text(
+                            text = "Seleccione Tarjeta de Crédito",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(2f)
+                                .align(Alignment.CenterVertically)
+                        )
+                        Button(onClick = { showCardSelector.value = false }) {
+                            Icon(imageVector = Icons.Rounded.Close, contentDescription = stringResource(id = R.string.close))
+                        }
+                    }
+                    Divider(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = Dimensions.PADDING_SHORT, bottom = Dimensions.PADDING_SHORT)
+                    )
+                    availableCards.value.forEach { card ->
+                        TextButton(
+                            onClick = {
+                                showCardSelector.value = false
+                                if (cardSelectorType.value == "BOUGHT") {
+                                    val bundle = bundleOf("CreditCardCode" to card.id.toString(), "CreditCardName" to card.name, "bought_id_credit_card" to 0)
+                                    model.navController?.navigate(R.id.buy_credit_card, bundle)
+                                } else {
+                                    val bundle = bundleOf("cod_credit_card" to card.id.toString(), "cod_bought" to "0")
+                                    model.navController?.navigate(R.id.cash_advance_fragment, bundle)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(text = card.name, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)

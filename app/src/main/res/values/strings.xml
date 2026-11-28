@@ -585,8 +585,8 @@
     <string name="balance_green">Recibes más de lo que pagas</string>
     <string name="balance_orange">Entradas iguales a salidas</string>
     <string name="balance_red">Pagas más de lo que recibes</string>
-    <string name="quincena_1">Quincena 1 (1 al 15)</string>
-    <string name="quincena_2">Quincena 2 (16 al fin del mes)</string>
+    <string name="quincena_1">Quincena 1 (1 al 14)</string>
+    <string name="quincena_2">Quincena 2 (15 al fin del mes)</string>
     <string name="day">Día</string>
     <string name="date_pay">Fecha de pago</string>
     <string name="no_data_month">No hay datos para este mes</string>

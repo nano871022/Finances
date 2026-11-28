@@ -189,6 +189,7 @@ private fun Body(viewModel: CreateRateViewModel, modifier: Modifier) {
                 title = stringResource(id = R.string.advance_value_label),
                 clearTitle = R.string.advance_value_label,
                 icon = Icons.Rounded.Cancel,
+                validation = { viewModel.validate() },
                 keyboardType = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
                 hasErrorState = advanceValueError.value,
                 modifier = Modifier
