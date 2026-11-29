@@ -34,6 +34,10 @@ import co.com.japl.finances.iports.inbounds.paid.IProjectionsPort
 import co.com.japl.finances.iports.inbounds.paid.ISMSPaidPort
 import co.com.japl.finances.iports.inbounds.paid.ISmsPort
 import co.com.japl.finances.iports.inbounds.recap.IRecapPort
+import co.com.japl.finances.iports.inbounds.monthlycosts.IMonthlyCostsPort
+import co.japl.finances.core.adapters.inbound.implement.monthlycosts.MonthlyCostsPortImpl
+import co.japl.finances.core.usercases.implement.monthlycosts.MonthlyCostsImpl
+import co.japl.finances.core.usercases.interfaces.monthlycosts.IMonthlyCosts
 import co.com.japl.ui.impls.SMSObservable
 import co.com.japl.finances.iports.observables.ISMSObservablePublicher
 import co.com.japl.finances.iports.observables.ISMSObservableSubscriber
@@ -344,5 +348,11 @@ abstract class CoreModule {
 
     @Binds
     abstract fun bindUserCaseTransactionAnalysis(impl: co.japl.finances.core.usercases.implement.common.TransactionAnalysisUseCase): co.japl.finances.core.usercases.interfaces.common.ITransactionAnalysis
+
+    @Binds
+    abstract fun bindInboundMonthlyCostsPort(impl: MonthlyCostsPortImpl): IMonthlyCostsPort
+
+    @Binds
+    abstract fun bindUserCaseMonthlyCosts(impl: MonthlyCostsImpl): IMonthlyCosts
 
 }

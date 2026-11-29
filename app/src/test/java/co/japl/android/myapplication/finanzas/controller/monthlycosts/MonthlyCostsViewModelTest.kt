@@ -1,6 +1,5 @@
 package co.japl.android.myapplication.finanzas.controller.monthlycosts
 
-import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
 import co.com.japl.finances.iports.dtos.AccountDTO
@@ -22,11 +21,11 @@ import co.com.japl.finances.iports.inbounds.inputs.IInputPort
 import co.com.japl.finances.iports.inbounds.paid.IPaidPort
 import co.com.japl.ui.Prefs
 import co.japl.android.myapplication.finanzas.model.monthlycosts.BalanceColor
+import co.japl.finances.core.adapters.inbound.implement.monthlycosts.MonthlyCostsPortImpl
+import co.japl.finances.core.usercases.implement.monthlycosts.MonthlyCostsImpl
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import java.lang.reflect.Proxy
-import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
@@ -246,14 +245,9 @@ class MonthlyCostsViewModelTest {
     @Test
     fun `when_bought_credit_card_svc_returns_recap_then_total_quote_is_used_for_card_value`() {
         val fakeBought = FakeBoughtPort(totalQuote = 150_000.0)
-        val model = MonthlyCostsViewModel(
-            inputSvc = FakeInputPort(emptyMap()),
-            accountSvc = FakeAccountPort(emptyList()),
-            paidSvc = FakePaidPort(emptyMap()),
-            creditSvc = FakeCreditPort(emptyList()),
-            creditCardSvc = FakeCreditCardPort(listOf(card(cutOffDay = 5, value = 50_000.0))),
-            boughtCreditCardSvc = fakeBought,
-            prefs = testPrefs()
+        val model = viewModel(
+            cards = listOf(card(cutOffDay = 5, value = 50_000.0)),
+            boughtPort = fakeBought
         )
         model.selectedYearMonth = NOVEMBER
         model.load()
@@ -442,16 +436,23 @@ class MonthlyCostsViewModelTest {
         inputs: Map<Int, List<InputDTO>> = emptyMap(),
         paids: Map<Int, List<PaidDTO>> = emptyMap(),
         credits: List<CreditDTO> = emptyList(),
-        cards: List<CreditCardDTO> = emptyList()
-    ): MonthlyCostsViewModel = MonthlyCostsViewModel(
-        inputSvc = FakeInputPort(inputs),
-        accountSvc = FakeAccountPort(accounts),
-        paidSvc = FakePaidPort(paids),
-        creditSvc = FakeCreditPort(credits),
-        creditCardSvc = FakeCreditCardPort(cards),
-        boughtCreditCardSvc = null,
-        prefs = testPrefs()
-    )
+        cards: List<CreditCardDTO> = emptyList(),
+        boughtPort: IBoughtPort? = null
+    ): MonthlyCostsViewModel {
+        val impl = MonthlyCostsImpl(
+            inputSvc = FakeInputPort(inputs),
+            accountSvc = FakeAccountPort(accounts),
+            paidSvc = FakePaidPort(paids),
+            creditSvc = FakeCreditPort(credits),
+            creditCardSvc = FakeCreditCardPort(cards),
+            boughtCreditCardSvc = boughtPort
+        )
+        val port = MonthlyCostsPortImpl(impl)
+        return MonthlyCostsViewModel(
+            monthlyCostsSvc = port,
+            prefs = testPrefs()
+        )
+    }
 
     private fun testPrefs(): Prefs = Prefs(
         object : ContextWrapper(null) {
