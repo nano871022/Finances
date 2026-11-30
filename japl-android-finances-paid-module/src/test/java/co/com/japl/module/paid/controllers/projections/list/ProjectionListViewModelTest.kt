@@ -21,7 +21,7 @@ class ProjectionListViewModelTest {
     @Test
     fun constructor_whenCreated_thenDoesNotLoadFromCore() {
         val fake = FakeProjectionListPort(mutableListOf(dto(1)))
-        val viewModel = ProjectionListViewModel(Application(), fake, null)
+        val viewModel = ProjectionListViewModel(mock(Application::class.java), fake, null)
 
         Thread.sleep(100)
 
@@ -32,7 +32,7 @@ class ProjectionListViewModelTest {
     @Test
     fun reload_whenCalled_thenLoadsFromCore() {
         val fake = FakeProjectionListPort(mutableListOf(dto(1)))
-        val viewModel = ProjectionListViewModel(Application(), fake, null)
+        val viewModel = ProjectionListViewModel(mock(Application::class.java), fake, null)
 
         viewModel.reload()
 
