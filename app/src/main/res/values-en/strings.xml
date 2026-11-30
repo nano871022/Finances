@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="welcome_app">Welcome to Personal Finances</string>
     <string name="fetching_models">Fetching models…</string>
     <string name="llm_setting_add_desc">Add LLM configuration</string>
     <string name="llm_setting_no_configs">No LLM configurations. Press + to add one.</string>
