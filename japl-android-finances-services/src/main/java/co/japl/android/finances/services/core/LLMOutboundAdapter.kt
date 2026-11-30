@@ -20,7 +20,10 @@ class LLMOutboundAdapter @Inject constructor() : ILLMOutboundPort {
 
         when (config.type) {
             LLMType.GEMINI -> getGeminiResponse(config, prompt)
-            LLMType.DEEPSEEK -> getDeepSeekResponse(config, prompt)
+            LLMType.DEEPSEEK -> getOpenAICompatibleResponse(config, prompt, null, "deepseek-chat", "https://api.deepseek.com/v1/", "DeepSeek")
+            LLMType.GROK -> getOpenAICompatibleResponse(config, prompt, null, "grok-2-latest", "https://api.x.ai/v1/", "Grok")
+            LLMType.OPENROUTER -> getOpenAICompatibleResponse(config, prompt, null, "openai/gpt-4o-mini", "https://openrouter.ai/api/v1/", "OpenRouter")
+            LLMType.MISTRAL -> getOpenAICompatibleResponse(config, prompt, null, "mistral-small-latest", "https://api.mistral.ai/v1/", "Mistral")
         }
     }
 
@@ -30,7 +33,10 @@ class LLMOutboundAdapter @Inject constructor() : ILLMOutboundPort {
 
         when (config.type) {
             LLMType.GEMINI -> getGeminiResponse(config, userPrompt, systemPrompt)
-            LLMType.DEEPSEEK -> getDeepSeekResponse(config, userPrompt, systemPrompt)
+            LLMType.DEEPSEEK -> getOpenAICompatibleResponse(config, userPrompt, systemPrompt, "deepseek-chat", "https://api.deepseek.com/v1/", "DeepSeek")
+            LLMType.GROK -> getOpenAICompatibleResponse(config, userPrompt, systemPrompt, "grok-2-latest", "https://api.x.ai/v1/", "Grok")
+            LLMType.OPENROUTER -> getOpenAICompatibleResponse(config, userPrompt, systemPrompt, "openai/gpt-4o-mini", "https://openrouter.ai/api/v1/", "OpenRouter")
+            LLMType.MISTRAL -> getOpenAICompatibleResponse(config, userPrompt, systemPrompt, "mistral-small-latest", "https://api.mistral.ai/v1/", "Mistral")
         }
     }
 
@@ -40,13 +46,16 @@ class LLMOutboundAdapter @Inject constructor() : ILLMOutboundPort {
 
         when (config.type) {
             LLMType.GEMINI -> getGeminiModels(config)
-            LLMType.DEEPSEEK -> getDeepSeekModels(config)
+            LLMType.DEEPSEEK -> getOpenAICompatibleModels(config, "https://api.deepseek.com/v1/", "DeepSeek")
+            LLMType.GROK -> getOpenAICompatibleModels(config, "https://api.x.ai/v1/", "Grok")
+            LLMType.OPENROUTER -> getOpenAICompatibleModels(config, "https://openrouter.ai/api/v1/", "OpenRouter")
+            LLMType.MISTRAL -> getOpenAICompatibleModels(config, "https://api.mistral.ai/v1/", "Mistral")
         }
     }
 
     private fun getGeminiResponse(config: LLMConfigDTO, prompt: String, systemPrompt: String? = null): Result<String> {
-        val model = config.model ?: "gemini-1.5-flash"
-        val baseUrl = config.url ?: "https://generativelanguage.googleapis.com/v1beta/models/"
+        val model = config.model?.ifEmpty { "gemini-1.5-flash" } ?: "gemini-1.5-flash"
+        val baseUrl = config.url?.ifEmpty { "https://generativelanguage.googleapis.com/v1beta/models/" } ?: "https://generativelanguage.googleapis.com/v1beta/models/"
 
         return runCatching {
             val url = URL("${baseUrl.removeSuffix("/")}/$model:generateContent?key=${config.apiKey}")
@@ -106,7 +115,7 @@ class LLMOutboundAdapter @Inject constructor() : ILLMOutboundPort {
     }
 
     private fun getGeminiModels(config: LLMConfigDTO): Result<List<String>> {
-        val baseUrl = config.url ?: "https://generativelanguage.googleapis.com/v1beta/models/"
+        val baseUrl = config.url?.ifEmpty { "https://generativelanguage.googleapis.com/v1beta/models/" } ?: "https://generativelanguage.googleapis.com/v1beta/models/"
         return runCatching {
             val url = URL("${baseUrl.removeSuffix("/")}?key=${config.apiKey}")
             val connection = url.openConnection() as HttpURLConnection
@@ -132,9 +141,16 @@ class LLMOutboundAdapter @Inject constructor() : ILLMOutboundPort {
         }
     }
 
-    private fun getDeepSeekResponse(config: LLMConfigDTO, prompt: String, systemPrompt: String? = null): Result<String> {
-        val model = config.model ?: "deepseek-chat"
-        val baseUrl = config.url ?: "https://api.deepseek.com/v1/"
+    private fun getOpenAICompatibleResponse(
+        config: LLMConfigDTO,
+        prompt: String,
+        systemPrompt: String? = null,
+        defaultModel: String,
+        defaultUrl: String,
+        providerName: String
+    ): Result<String> {
+        val model = config.model?.ifEmpty { defaultModel } ?: defaultModel
+        val baseUrl = config.url?.ifEmpty { defaultUrl } ?: defaultUrl
 
         return runCatching {
             val url = URL("${baseUrl.removeSuffix("/")}/chat/completions")
@@ -173,14 +189,18 @@ class LLMOutboundAdapter @Inject constructor() : ILLMOutboundPort {
             } else {
                 val retryAfter = connection.getHeaderField("Retry-After")
                 val errorBody = connection.errorStream?.bufferedReader()?.readText().orEmpty()
-                Log.e(this.javaClass.name, "DeepSeek Error ${connection.responseCode}: $errorBody")
+                Log.e(this.javaClass.name, "$providerName Error ${connection.responseCode}: $errorBody")
                 throw LLMErrorParser.parse(connection.responseCode, errorBody, retryAfter)
             }
         }
     }
 
-    private fun getDeepSeekModels(config: LLMConfigDTO): Result<List<String>> {
-        val baseUrl = config.url ?: "https://api.deepseek.com/v1/"
+    private fun getOpenAICompatibleModels(
+        config: LLMConfigDTO,
+        defaultUrl: String,
+        providerName: String
+    ): Result<List<String>> {
+        val baseUrl = config.url?.ifEmpty { defaultUrl } ?: defaultUrl
         return runCatching {
             val url = URL("${baseUrl.removeSuffix("/")}/models")
             val connection = url.openConnection() as HttpURLConnection
@@ -201,6 +221,7 @@ class LLMOutboundAdapter @Inject constructor() : ILLMOutboundPort {
             } else {
                 val retryAfter = connection.getHeaderField("Retry-After")
                 val errorBody = connection.errorStream?.bufferedReader()?.readText().orEmpty()
+                Log.e(this.javaClass.name, "$providerName Error ${connection.responseCode}: $errorBody")
                 throw LLMErrorParser.parse(connection.responseCode, errorBody, retryAfter)
             }
         }

@@ -1,48 +1,55 @@
 package co.japl.finances.core.adapters.inbound.implement.common
 
 import android.util.Log
+import co.com.japl.finances.iports.dtos.LLMConfigDTO
 import co.com.japl.finances.iports.inbounds.common.ILLMService
-import co.com.japl.finances.iports.enums.LLMType
+import co.com.japl.finances.iports.outbounds.ILLMOutboundPort
 import co.com.japl.ui.Prefs
-import co.japl.finances.core.usercases.implement.common.GeminiService
-import co.japl.finances.core.usercases.implement.common.DeepSeekService
 import javax.inject.Inject
 
 class LLMServiceImpl @Inject constructor(
     private val prefs: Prefs,
-    private val geminiService: GeminiService,
-    private val deepSeekService: DeepSeekService
+    private val llmOutboundPort: ILLMOutboundPort
 ) : ILLMService {
 
     override suspend fun getAiResponse(prompt: String, model: String?): Result<String> {
         Log.d(this::javaClass.name, "getAiResponse: $prompt")
-        if (!prefs.llmEnabled) {
-            return Result.failure(Exception("LLM is disabled"))
+        val activeConfig = prefs.getActiveLLMConfig()
+            ?: return Result.failure(Exception("No hay ninguna configuración de IA activa."))
+
+        if (!activeConfig.isEnabled) {
+            return Result.failure(Exception("La IA está desactivada."))
         }
-        val type = try { LLMType.valueOf(prefs.llmType) } catch (e: Exception) { LLMType.GEMINI }
-        return when (type) {
-            LLMType.GEMINI -> geminiService.getAiResponse(prompt, model)
-            LLMType.DEEPSEEK -> deepSeekService.getAiResponse(prompt, model)
-        }
+
+        val effectiveModel = model ?: activeConfig.model?.ifEmpty { null }
+        val configToUse = activeConfig.copy(model = effectiveModel)
+
+        return llmOutboundPort.getAiResponse(configToUse, prompt)
     }
 
     override suspend fun getAiResponse(systemPrompt: String, userPrompt: String, model: String?): Result<String> {
         Log.d(this::javaClass.name, "getAiResponse with systemPrompt:\n$systemPrompt\nuserPrompt:\n$userPrompt")
-        if (!prefs.llmEnabled) {
-            return Result.failure(Exception("LLM is disabled"))
+        val activeConfig = prefs.getActiveLLMConfig()
+            ?: return Result.failure(Exception("No hay ninguna configuración de IA activa."))
+
+        if (!activeConfig.isEnabled) {
+            return Result.failure(Exception("La IA está desactivada."))
         }
-        val type = try { LLMType.valueOf(prefs.llmType) } catch (e: Exception) { LLMType.GEMINI }
-        return when (type) {
-            LLMType.GEMINI -> geminiService.getAiResponse(systemPrompt, userPrompt, model)
-            LLMType.DEEPSEEK -> deepSeekService.getAiResponse(systemPrompt, userPrompt, model)
-        }
+
+        val effectiveModel = model ?: activeConfig.model?.ifEmpty { null }
+        val configToUse = activeConfig.copy(model = effectiveModel)
+
+        return llmOutboundPort.getAiResponse(configToUse, systemPrompt, userPrompt)
     }
 
     override suspend fun getModels(): Result<List<String>> {
-        val type = try { LLMType.valueOf(prefs.llmType) } catch (e: Exception) { LLMType.GEMINI }
-        return when (type) {
-            LLMType.GEMINI -> geminiService.getModels()
-            LLMType.DEEPSEEK -> deepSeekService.getModels()
-        }
+        val activeConfig = prefs.getActiveLLMConfig()
+            ?: return Result.failure(Exception("No hay ninguna configuración de IA activa."))
+
+        return getModels(activeConfig)
+    }
+
+    override suspend fun getModels(config: LLMConfigDTO): Result<List<String>> {
+        return llmOutboundPort.getModels(config)
     }
 }

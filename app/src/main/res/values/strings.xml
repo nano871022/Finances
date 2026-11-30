@@ -597,4 +597,38 @@
     <string name="llm_dialog_placeholder" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Ej: compra de 70000 en tenis el dia de ayer, o pago servicio publicos 80000 el dia de hoy</string>
     <string name="llm_dialog_legend" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Debe especificar cuenta y tarjeta de crédito usadas. Si no se especifica y solo tiene una, se asignará a esa automáticamente.</string>
     <string name="llm_dialog_process" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Ingresar</string>
+    <string name="fetching_models" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Obteniendo modelos…</string>
+    <string name="llm_setting_add_desc" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Agregar configuración LLM</string>
+    <string name="llm_setting_no_configs" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">No hay configuraciones LLM. Presione + para agregar una.</string>
+    <string name="llm_setting_delete_title" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Eliminar Registro</string>
+    <string name="llm_setting_delete_msg" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">¿Desea eliminar el registro \'%s\'?</string>
+    <string name="llm_setting_yes" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Sí</string>
+    <string name="llm_setting_yes_capital" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">SÍ</string>
+    <string name="llm_setting_no" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">No</string>
+    <string name="llm_setting_edit" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Editar</string>
+    <string name="llm_setting_deactivate" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Desactivar</string>
+    <string name="llm_setting_activate" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Activar</string>
+    <string name="llm_setting_delete" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Eliminar</string>
+    <string name="llm_setting_provider_fmt" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Proveedor: %s</string>
+    <string name="llm_setting_model_fmt" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Modelo: %s</string>
+    <string name="llm_setting_default" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Por defecto</string>
+    <string name="llm_setting_edit_title" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Editar Configuración LLM</string>
+    <string name="llm_setting_new_title" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Nueva Configuración LLM</string>
+    <string name="llm_setting_name" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Nombre</string>
+    <string name="llm_setting_ai_provider" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Proveedor de IA</string>
+    <string name="llm_setting_api_key" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">API Key</string>
+    <string name="llm_setting_server_url" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">URL del Servidor</string>
+    <string name="llm_setting_active_label" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Activo (Solo uno puede estar activo)</string>
+    <string name="llm_setting_options" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Opciones</string>
+    <string name="llm_setting_load_models" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Cargar modelos</string>
+    <string name="llm_setting_new_name" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Nueva Configuración</string>
+    <string name="llm_setting_error_loading" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Error al cargar modelos: %s</string>
+    <string name="llm_setting_error_name_empty" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">El nombre no puede estar vacío</string>
+    <string name="llm_setting_error_key_empty" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">La API Key no puede estar vacía</string>
+    <string name="llm_setting_activated" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Activado</string>
+    <string name="llm_setting_deactivated" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Desactivado</string>
+    <string name="llm_setting_deleted" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Configuración eliminada</string>
+    <string name="llm_setting_active" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">ACTIVO</string>
+    <string name="llm_setting_inactive" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">INACTIVO</string>
+    <string name="llm_setting_model_status" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Modelo %s %s</string>
 </resources>

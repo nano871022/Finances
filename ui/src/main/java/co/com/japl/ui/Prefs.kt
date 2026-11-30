@@ -2,6 +2,10 @@ package co.com.japl.ui
 
 import android.content.Context
 import android.content.SharedPreferences
+import co.com.japl.finances.iports.dtos.LLMConfigDTO
+import co.com.japl.finances.iports.enums.LLMType
+import org.json.JSONArray
+import org.json.JSONObject
 
 class Prefs(private val context:Context){
     val PREFS_NAME = "co.japl.android.myapplication.finanzas"
@@ -17,6 +21,10 @@ class Prefs(private val context:Context){
     val SHARED_NAME_LLM_MODEL = "llm_model"
     val SHARED_NAME_LLM_GEMINI_URL = "llm_gemini_url"
     val SHARED_NAME_LLM_DEEPSEEK_URL = "llm_deepseek_url"
+    val SHARED_NAME_LLM_GROK_URL = "llm_grok_url"
+    val SHARED_NAME_LLM_OPENROUTER_URL = "llm_openrouter_url"
+    val SHARED_NAME_LLM_MISTRAL_URL = "llm_mistral_url"
+    val SHARED_NAME_LLM_CONFIGS_JSON = "llm_configs_json"
     val SHARED_NAME_AUTO_SYNC_ENABLED = "auto_sync_enabled"
     val SHARED_NAME_AUTO_SYNC_MASTER = "auto_sync_master"
     val SHARED_NAME_AUTO_SYNC_HOUR = "auto_sync_hour"
@@ -47,6 +55,118 @@ class Prefs(private val context:Context){
     var llmDeepSeekUrl: String
         get() = prefs.getString(SHARED_NAME_LLM_DEEPSEEK_URL, "https://api.deepseek.com/v1/") ?: "https://api.deepseek.com/v1/"
         set(value) = prefs.edit().putString(SHARED_NAME_LLM_DEEPSEEK_URL, value).apply()
+
+    var llmGrokUrl: String
+        get() = prefs.getString(SHARED_NAME_LLM_GROK_URL, "https://api.x.ai/v1/") ?: "https://api.x.ai/v1/"
+        set(value) = prefs.edit().putString(SHARED_NAME_LLM_GROK_URL, value).apply()
+
+    var llmOpenRouterUrl: String
+        get() = prefs.getString(SHARED_NAME_LLM_OPENROUTER_URL, "https://openrouter.ai/api/v1/") ?: "https://openrouter.ai/api/v1/"
+        set(value) = prefs.edit().putString(SHARED_NAME_LLM_OPENROUTER_URL, value).apply()
+
+    var llmMistralUrl: String
+        get() = prefs.getString(SHARED_NAME_LLM_MISTRAL_URL, "https://api.mistral.ai/v1/") ?: "https://api.mistral.ai/v1/"
+        set(value) = prefs.edit().putString(SHARED_NAME_LLM_MISTRAL_URL, value).apply()
+
+    fun getLLMConfigs(): List<LLMConfigDTO> {
+        val jsonString = prefs.getString(SHARED_NAME_LLM_CONFIGS_JSON, null)
+        if (!jsonString.isNullOrBlank()) {
+            try {
+                val array = JSONArray(jsonString)
+                val list = mutableListOf<LLMConfigDTO>()
+                for (i in 0 until array.length()) {
+                    val obj = array.getJSONObject(i)
+                    val id = obj.optInt("id", i + 1)
+                    val name = obj.optString("name", "Config $id")
+                    val typeStr = obj.optString("type", "GEMINI")
+                    val type = try { LLMType.valueOf(typeStr) } catch (e: Exception) { LLMType.GEMINI }
+                    val apiKey = obj.optString("apiKey", "")
+                    val isEnabled = obj.optBoolean("isEnabled", false)
+                    val model = obj.optString("model", "").takeIf { it.isNotEmpty() }
+                    val url = obj.optString("url", "").takeIf { it.isNotEmpty() }
+
+                    list.add(
+                        LLMConfigDTO(
+                            id = id,
+                            name = name,
+                            type = type,
+                            apiKey = apiKey,
+                            isEnabled = isEnabled,
+                            model = model,
+                            url = url
+                        )
+                    )
+                }
+                return list
+            } catch (e: Exception) {
+                // Fallback
+            }
+        }
+
+        // Legacy migration
+        val legacyKey = llmApiKey
+        val list = mutableListOf<LLMConfigDTO>()
+        if (legacyKey.isNotEmpty() || llmEnabled) {
+            val legacyType = try { LLMType.valueOf(llmType) } catch (e: Exception) { LLMType.GEMINI }
+            val legacyUrl = when (legacyType) {
+                LLMType.GEMINI -> llmGeminiUrl
+                LLMType.DEEPSEEK -> llmDeepSeekUrl
+                LLMType.GROK -> llmGrokUrl
+                LLMType.OPENROUTER -> llmOpenRouterUrl
+                LLMType.MISTRAL -> llmMistralUrl
+            }
+            val initialConfig = LLMConfigDTO(
+                id = 1,
+                name = legacyType.name,
+                type = legacyType,
+                apiKey = legacyKey,
+                isEnabled = llmEnabled,
+                model = llmModel.takeIf { it.isNotEmpty() },
+                url = legacyUrl.takeIf { it.isNotEmpty() }
+            )
+            list.add(initialConfig)
+            saveLLMConfigs(list)
+        }
+        return list
+    }
+
+    fun saveLLMConfigs(configs: List<LLMConfigDTO>) {
+        val array = JSONArray()
+        configs.forEach { config ->
+            val obj = JSONObject()
+            obj.put("id", config.id)
+            obj.put("name", config.name)
+            obj.put("type", config.type.name)
+            obj.put("apiKey", config.apiKey)
+            obj.put("isEnabled", config.isEnabled)
+            obj.put("model", config.model.orEmpty())
+            obj.put("url", config.url.orEmpty())
+            array.put(obj)
+        }
+        prefs.edit().putString(SHARED_NAME_LLM_CONFIGS_JSON, array.toString()).apply()
+
+        // Sync active config to legacy fields for backward compatibility
+        val active = configs.firstOrNull { it.isEnabled }
+        if (active != null) {
+            llmEnabled = true
+            llmType = active.type.name
+            llmApiKey = active.apiKey
+            llmModel = active.model.orEmpty()
+            when (active.type) {
+                LLMType.GEMINI -> llmGeminiUrl = active.url.orEmpty().ifEmpty { "https://generativelanguage.googleapis.com/v1beta/models/" }
+                LLMType.DEEPSEEK -> llmDeepSeekUrl = active.url.orEmpty().ifEmpty { "https://api.deepseek.com/v1/" }
+                LLMType.GROK -> llmGrokUrl = active.url.orEmpty().ifEmpty { "https://api.x.ai/v1/" }
+                LLMType.OPENROUTER -> llmOpenRouterUrl = active.url.orEmpty().ifEmpty { "https://openrouter.ai/api/v1/" }
+                LLMType.MISTRAL -> llmMistralUrl = active.url.orEmpty().ifEmpty { "https://api.mistral.ai/v1/" }
+            }
+        } else {
+            llmEnabled = false
+        }
+    }
+
+    fun getActiveLLMConfig(): LLMConfigDTO? {
+        return getLLMConfigs().firstOrNull { it.isEnabled }
+    }
 
     var simulator: Boolean
         get() = prefs.getString(SHARED_NAME_SIMULATOR,"false").toBoolean()
