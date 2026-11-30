@@ -25,7 +25,7 @@ class InputListModelViewTest {
         val fake = FakeInputPort(mutableListOf(dto(1)))
         val gate = CountDownLatch(1)
         fake.gate = gate
-        val viewModel = InputListModelView(Application(), 1, null, fake)
+        val viewModel = InputListModelView(mock(Application::class.java), 1, null, fake)
         viewModel.stateLoader.value = false
 
         viewModel.reload()
