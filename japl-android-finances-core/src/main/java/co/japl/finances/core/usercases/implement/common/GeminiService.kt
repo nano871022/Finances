@@ -40,4 +40,8 @@ class GeminiService @Inject constructor(
         )
         return llmOutboundPort.getModels(config)
     }
+
+    override suspend fun getModels(config: LLMConfigDTO): Result<List<String>> {
+        return llmOutboundPort.getModels(config)
+    }
 }
