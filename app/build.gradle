@@ -17,8 +17,8 @@ android {
         applicationId "co.japl.android.myapplication"
         minSdk 26
         targetSdk 37
-        versionCode 4_10_01_218
-        versionName "V 4.10.01 build 218 Fix issues with interface"
+        versionCode 4_10_02_219
+        versionName "V 4.10.02 build 219 Fix issues with interface"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
