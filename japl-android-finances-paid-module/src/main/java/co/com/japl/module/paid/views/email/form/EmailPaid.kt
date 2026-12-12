@@ -48,6 +48,8 @@ fun EmailPaid(viewModel: EmailPaidViewModel) {
             Body(viewModel)
         }
     }
+
+    LlmProcessingDialog(visible = viewModel.aiProcessing.value)
 }
 
 @Composable

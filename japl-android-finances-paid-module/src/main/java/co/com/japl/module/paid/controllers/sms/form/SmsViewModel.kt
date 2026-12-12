@@ -16,6 +16,7 @@ import co.com.japl.finances.iports.inbounds.inputs.IAccountPort
 import co.com.japl.finances.iports.inbounds.paid.ISMSPaidPort
 import co.com.japl.module.paid.R
 import co.com.japl.ui.Prefs
+import co.com.japl.ui.llm.LlmPatternCaller
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -51,6 +52,7 @@ class SmsViewModel(private val codeSMS:Int?, private val svc:ISMSPaidPort?, priv
     val smsSamples = mutableStateListOf<Pair<String, Boolean>>()
     val showSmsDialog = mutableStateOf(false)
     val aiFaile = mutableStateOf<Boolean>(false)
+    val aiProcessing = mutableStateOf(false)
     val llmModels = mutableStateListOf<Pair<Int, String>>()
     val selectedLLMModel = mutableStateOf<Pair<Int, String>?>(null)
 
@@ -75,22 +77,29 @@ class SmsViewModel(private val codeSMS:Int?, private val svc:ISMSPaidPort?, priv
         val selectedSms = smsSamples.filter { it.second }.map { it.first }
         if (selectedSms.isNotEmpty()) {
             viewModelScope.launch {
-                load.value = true
+                aiProcessing.value = true
                 progress.floatValue = 0.1f
                 val prompt = navController?.context?.getString(R.string.promt_sms_expreg,selectedSms.joinToString("\n"))?:""
-                withContext(Dispatchers.IO) {
-                    llmService?.getAiResponse(prompt, selectedLLMModel.value?.second)
-                }?.onSuccess { response ->
-                    progress.floatValue = 0.5f
-                    pattern.value = response.trim().removeSurrounding("`").removePrefix("regex").trim()
-                    progress.floatValue = 0.8f
-                    navController?.let { Toast.makeText(it.context, R.string.ai_response, Toast.LENGTH_SHORT).show() }
-                    progress.floatValue = 1.0f
-                    load.value = false
-                    showSmsDialog.value = false
-                }?.onFailure {
-                    progress.floatValue = 1.0f
-                    load.value = false
+                val service = llmService
+                if (service != null) {
+                    withContext(Dispatchers.IO) {
+                        service.getAiResponse(prompt, selectedLLMModel.value?.second)
+                    }.onSuccess { response ->
+                        progress.floatValue = 0.5f
+                        pattern.value = response.trim().removeSurrounding("`").removePrefix("regex").trim()
+                        progress.floatValue = 0.8f
+                        navController?.let { Toast.makeText(it.context, R.string.ai_response, Toast.LENGTH_SHORT).show() }
+                        progress.floatValue = 1.0f
+                        aiProcessing.value = false
+                        showSmsDialog.value = false
+                    }.onFailure {
+                        progress.floatValue = 1.0f
+                        aiProcessing.value = false
+                        aiFaile.value = true
+                        showSmsDialog.value = false
+                    }
+                } else {
+                    aiProcessing.value = false
                     aiFaile.value = true
                     showSmsDialog.value = false
                 }
@@ -227,7 +236,7 @@ class SmsViewModel(private val codeSMS:Int?, private val svc:ISMSPaidPort?, priv
             accountLists.clear()
             withContext(Dispatchers.IO) {
                 it.getAll()
-            }?.takeIf { it.isNotEmpty() }?.forEach {
+            }.takeIf { it.isNotEmpty() }?.forEach {
                 accountLists.add(it)
                 accountList.add(Pair(it.id,it.name))
             }

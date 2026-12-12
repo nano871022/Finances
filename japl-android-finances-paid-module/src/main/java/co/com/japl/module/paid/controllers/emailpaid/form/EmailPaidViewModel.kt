@@ -56,6 +56,7 @@ class EmailPaidViewModel(
     val showDaysField = mutableStateOf(false)
 
     val aiFailed = mutableStateOf(false)
+    val aiProcessing = mutableStateOf(false)
     val emailSamples = mutableStateListOf<Pair<String, Boolean>>()
     val showEmailDialog = mutableStateOf(false)
     val llmModels = mutableStateListOf<Pair<Int, String>>()
@@ -94,34 +95,41 @@ class EmailPaidViewModel(
         val selectedEmails = emailSamples.filter { it.second }.map { it.first }
         if (selectedEmails.isNotEmpty()) {
             viewModelScope.launch {
-                load.value = true
+                aiProcessing.value = true
                 progress.floatValue = 0.1f
                 val prompt = context?.getString(R.string.promt_email_expreg, selectedEmails.joinToString("\n")) ?: ""
                 progress.floatValue = 0.3f
-                withContext(Dispatchers.IO) {
-                    llmService?.getAiResponse(prompt, selectedLLMModel.value?.second)
-                }?.onSuccess { response ->
-                    val lines = response.trim().lines()
-                    lines.forEach { line ->
-                        if (line.startsWith("SUBJECT:", ignoreCase = true)) {
-                            subjectPattern.value = line.substringAfter("SUBJECT:").trim()
-                        } else if (line.startsWith("BODY:", ignoreCase = true)) {
-                            bodyPattern.value = line.substringAfter("BODY:").trim().removeSurrounding("`").removePrefix("regex").trim()
+                val service = llmService
+                if (service != null) {
+                    withContext(Dispatchers.IO) {
+                        service.getAiResponse(prompt, selectedLLMModel.value?.second)
+                    }.onSuccess { response ->
+                        val lines = response.trim().lines()
+                        lines.forEach { line ->
+                            if (line.startsWith("SUBJECT:", ignoreCase = true)) {
+                                subjectPattern.value = line.substringAfter("SUBJECT:").trim()
+                            } else if (line.startsWith("BODY:", ignoreCase = true)) {
+                                bodyPattern.value = line.substringAfter("BODY:").trim().removeSurrounding("`").removePrefix("regex").trim()
+                            }
                         }
+                        if (lines.size == 1 && !response.contains("SUBJECT:", ignoreCase = true)) {
+                            bodyPattern.value = response.trim().removeSurrounding("`").removePrefix("regex").trim()
+                        }
+                        progress.floatValue = 1.0f
+                        aiProcessing.value = false
+                        showEmailDialog.value = false
+                        context?.let { Toast.makeText(it, R.string.ai_response, Toast.LENGTH_SHORT).show() }
+                    }.onFailure {
+                        Log.e("EmailPaidViewModel", "Error: ${it.message}")
+                        aiFailed.value = true
+                        aiProcessing.value = false
+                        showEmailDialog.value = false
+                        progress.floatValue = 1.0f
                     }
-                    if (lines.size == 1 && !response.contains("SUBJECT:", ignoreCase = true)) {
-                        bodyPattern.value = response.trim().removeSurrounding("`").removePrefix("regex").trim()
-                    }
-                    progress.floatValue = 1.0f
-                    load.value = false
-                    showEmailDialog.value = false
-                    context?.let { Toast.makeText(it, R.string.ai_response, Toast.LENGTH_SHORT).show() }
-                }?.onFailure {
-                    Log.e("EmailPaidViewModel", "Error: ${it.message}")
+                } else {
                     aiFailed.value = true
-                    load.value = false
+                    aiProcessing.value = false
                     showEmailDialog.value = false
-                    progress.floatValue = 1.0f
                 }
             }
         }

@@ -56,6 +56,7 @@ import co.com.japl.ui.components.FieldSelect
 import co.com.japl.ui.components.FieldText
 import co.com.japl.ui.components.FloatButton
 import co.com.japl.ui.components.LoadingProgress
+import co.com.japl.ui.components.LlmProcessingDialog
 import co.com.japl.ui.components.OnResumeEffect
 import co.com.japl.ui.components.Popup
 import co.com.japl.ui.theme.MaterialThemeComposeUI
@@ -77,6 +78,8 @@ fun Sms(viewModel:SmsViewModel){
     ) {
         Form(viewModel = viewModel)
     }
+
+    LlmProcessingDialog(visible = viewModel.aiProcessing.value)
 
 }
 
