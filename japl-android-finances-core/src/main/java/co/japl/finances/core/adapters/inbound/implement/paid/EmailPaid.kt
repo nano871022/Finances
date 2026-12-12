@@ -33,6 +33,8 @@ class EmailPaid @Inject constructor(val svc: IEmailPaid) : IEmailPaidPort {
         return svc.isEmailAccessGranted()
     }
 
+    override fun checkEmailAccess(): Boolean = svc.checkEmailAccess()
+
     override fun hasActiveEmail(): Boolean {
         return svc.hasActiveEmail()
     }

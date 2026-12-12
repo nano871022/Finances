@@ -9,11 +9,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import org.mockito.ArgumentMatchers.any
-import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mock
+import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.any
 
 class GrokServiceTest {
 
@@ -28,23 +28,15 @@ class GrokServiceTest {
     @Before
     fun setUp() {
         MockitoAnnotations.openMocks(this)
-        `when`(prefs.llmApiKey).thenReturn("test-api-key")
-        `when`(prefs.llmModel).thenReturn("")
-        `when`(prefs.llmGrokUrl).thenReturn("https://api.x.ai/v1/")
+        doReturn("test-api-key").`when`(prefs).llmApiKey
+        doReturn("").`when`(prefs).llmModel
+        doReturn("https://api.x.ai/v1/").`when`(prefs).llmGrokUrl
         service = GrokService(prefs, llmOutboundPort)
-    }
-
-    private fun anyConfig(): LLMConfigDTO {
-        return any(LLMConfigDTO::class.java) ?: LLMConfigDTO(id = 1, name = "test", type = LLMType.GROK, apiKey = "")
-    }
-
-    private fun anyStr(): String {
-        return any(String::class.java) ?: ""
     }
 
     @Test
     fun getAiResponse_singlePrompt_success() = runBlocking {
-        `when`(llmOutboundPort.getAiResponse(anyConfig(), anyStr())).thenReturn(Result.success("World"))
+        `when`(llmOutboundPort.getAiResponse(any(), any())).thenReturn(Result.success("World"))
 
         val result = service.getAiResponse("Hello")
 
@@ -54,7 +46,7 @@ class GrokServiceTest {
 
     @Test
     fun getAiResponse_systemAndUserPrompt_success() = runBlocking {
-        `when`(llmOutboundPort.getAiResponse(anyConfig(), anyStr(), anyStr())).thenReturn(Result.success("Response"))
+        `when`(llmOutboundPort.getAiResponse(any(), any(), any())).thenReturn(Result.success("Response"))
 
         val result = service.getAiResponse("System", "User")
 
@@ -64,7 +56,7 @@ class GrokServiceTest {
 
     @Test
     fun getModels_success() = runBlocking {
-        `when`(llmOutboundPort.getModels(anyConfig())).thenReturn(Result.success(listOf("grok-2-latest", "grok-beta")))
+        `when`(llmOutboundPort.getModels(any())).thenReturn(Result.success(listOf("grok-2-latest", "grok-beta")))
 
         val result = service.getModels()
 

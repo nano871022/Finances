@@ -1,6 +1,9 @@
 ﻿package co.com.japl.module.paid.controllers.emailpaid.form
 
+import android.app.Activity
 import android.content.Context
+import android.content.Intent
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -10,6 +13,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
 import co.com.japl.finances.iports.dtos.EmailPaidDTO
 import co.com.japl.finances.iports.dtos.EmailValidationDTO
+import co.com.japl.finances.iports.exceptions.EmailConsentRequiredException
 import co.com.japl.finances.iports.inbounds.common.ILLMService
 import co.com.japl.finances.iports.inbounds.inputs.IAccountPort
 import co.com.japl.finances.iports.inbounds.paid.IEmailPaidPort
@@ -57,15 +61,30 @@ class EmailPaidViewModel(
     val llmModels = mutableStateListOf<Pair<Int, String>>()
     val selectedLLMModel = mutableStateOf<Pair<Int, String>?>(null)
 
+    val consentRequired = mutableStateOf(false)
+    val consentIntent = mutableStateOf<Intent?>(null)
+    private var pendingAction: (() -> Unit)? = null
+
     fun loadEmailSamples() {
         if (sender.value.isNotEmpty()) {
             viewModelScope.launch {
-                withContext(Dispatchers.IO) {
-                    svc?.getEmailList(sender.value, subjectPattern.value, numDaysRead.value.toIntOrNull() ?: 30)
-                }?.let { list ->
-                    emailSamples.clear()
-                    list.map { Pair(it, false) }.forEach(emailSamples::add)
-                    showEmailDialog.value = true
+                try {
+                    withContext(Dispatchers.IO) {
+                        svc?.getEmailList(sender.value, subjectPattern.value, numDaysRead.value.toIntOrNull() ?: 30)
+                    }?.let { list ->
+                        emailSamples.clear()
+                        list.map { Pair(it, false) }.forEach(emailSamples::add)
+                        showEmailDialog.value = true
+                    }
+                } catch (e: EmailConsentRequiredException) {
+                    pendingAction = { loadEmailSamples() }
+                    consentIntent.value = e.consentIntent
+                    consentRequired.value = true
+                    showEmailDialog.value = false
+                } catch (e: Exception) {
+                    Log.e("EmailPaidViewModel", "Error cargando correos: ${e.message}", e)
+                    showEmailDialog.value = false
+                    context?.let { Toast.makeText(it, R.string.email_samples_process_error, Toast.LENGTH_LONG).show() }
                 }
             }
         }
@@ -78,6 +97,7 @@ class EmailPaidViewModel(
                 load.value = true
                 progress.floatValue = 0.1f
                 val prompt = context?.getString(R.string.promt_email_expreg, selectedEmails.joinToString("\n")) ?: ""
+                progress.floatValue = 0.3f
                 withContext(Dispatchers.IO) {
                     llmService?.getAiResponse(prompt, selectedLLMModel.value?.second)
                 }?.onSuccess { response ->
@@ -92,13 +112,16 @@ class EmailPaidViewModel(
                     if (lines.size == 1 && !response.contains("SUBJECT:", ignoreCase = true)) {
                         bodyPattern.value = response.trim().removeSurrounding("`").removePrefix("regex").trim()
                     }
+                    progress.floatValue = 1.0f
                     load.value = false
                     showEmailDialog.value = false
                     context?.let { Toast.makeText(it, R.string.ai_response, Toast.LENGTH_SHORT).show() }
                 }?.onFailure {
+                    Log.e("EmailPaidViewModel", "Error: ${it.message}")
                     aiFailed.value = true
                     load.value = false
                     showEmailDialog.value = false
+                    progress.floatValue = 1.0f
                 }
             }
         }
@@ -108,32 +131,28 @@ class EmailPaidViewModel(
 
     fun save() {
         validate()
-        emailPaid?.let { dto ->
-            if (!errorAccount.value && !errorSender.value && !errorSubjectPattern.value && !errorBodyPattern.value) {
-                viewModelScope.launch {
-                    if (dto.id == 0) {
-                        val id = withContext(Dispatchers.IO) {
-                            svc?.create(dto) ?: 0
-                        }
-                        if (id > 0) {
-                            context?.let { Toast.makeText(it, R.string.toast_save_successful, Toast.LENGTH_SHORT).show() }
-                            navController?.popBackStack()
-                        } else {
-                            context?.let { Toast.makeText(it, R.string.toast_save_error, Toast.LENGTH_SHORT).show() }
-                        }
+        emailPaid?.let { dto -> if (!errorAccount.value && !errorSender.value && !errorSubjectPattern.value && !errorBodyPattern.value) {
+            viewModelScope.launch {
+                if (dto.id == 0) {
+                    val id = withContext(Dispatchers.IO) { svc?.create(dto) ?: 0 }
+                    if (id > 0) {
+                        emailPaid = dto.copy(id = id)
+                        context?.let { Toast.makeText(it, R.string.toast_save_successful, Toast.LENGTH_SHORT).show() }
+                        navController?.popBackStack()
                     } else {
-                        val result = withContext(Dispatchers.IO) {
-                            svc?.update(dto) == true
-                        }
-                        if (result) {
-                            context?.let { Toast.makeText(it, R.string.toast_update_successful, Toast.LENGTH_SHORT).show() }
-                            navController?.popBackStack()
-                        } else {
-                            context?.let { Toast.makeText(it, R.string.toast_update_error, Toast.LENGTH_SHORT).show() }
-                        }
+                        context?.let { Toast.makeText(it, R.string.toast_save_error, Toast.LENGTH_SHORT).show() }
+                    }
+                } else {
+                    val result = withContext(Dispatchers.IO) { svc?.update(dto) == true }
+                    if (result) {
+                        context?.let { Toast.makeText(it, R.string.toast_update_successful, Toast.LENGTH_SHORT).show() }
+                        navController?.popBackStack()
+                    } else {
+                        context?.let { Toast.makeText(it, R.string.toast_update_error, Toast.LENGTH_SHORT).show() }
                     }
                 }
             }
+        }
         }
     }
 
@@ -150,6 +169,9 @@ class EmailPaidViewModel(
         numDaysRead.value = "30"
         errorNumDaysRead.value = false
         showDaysField.value = false
+        consentRequired.value = false
+        consentIntent.value = null
+        pendingAction = null
     }
 
     fun validatePatternWithMessages() {
@@ -159,12 +181,20 @@ class EmailPaidViewModel(
                 validating.value = true
                 showPopup.value = true
                 validationResults.clear()
-                withContext(Dispatchers.IO) {
-                    svc?.validateMessagePattern(dto, numDaysRead.value.toIntOrNull() ?: 30)
-                }?.let { list ->
+                try {
+                    withContext(Dispatchers.IO) {
+                        svc?.validateMessagePattern(dto, numDaysRead.value.toIntOrNull() ?: 30)
+                    }
+                } catch (e: EmailConsentRequiredException) {
                     validating.value = false
-                    validationResults.addAll(list)
-                    validationResult.value = if (list.isNotEmpty()) "Success" else "Not found messages"
+                    showPopup.value = false
+                    validationResult.value = ""
+                    pendingAction = { validatePatternWithMessages() }
+                    consentIntent.value = e.consentIntent
+                    consentRequired.value = true
+                } catch (e: Exception) {
+                    validating.value = false
+                    validationResult.value = "Error: ${e.message}"
                 }
             }
         }
@@ -215,9 +245,26 @@ class EmailPaidViewModel(
                 val model = prefs?.llmModel ?: ""
                 selectedLLMModel.value = llmModels.firstOrNull { it.second == model } ?: llmModels.firstOrNull()
             }
-
             load.value = false
         }
     }
-}
 
+    fun onConsentResult(resultCode: Int): Int? {
+        consentRequired.value = false
+        consentIntent.value = null
+        return if (resultCode == Activity.RESULT_OK) {
+            pendingAction?.invoke()
+            pendingAction = null
+            R.string.email_consent_granted
+        } else {
+            pendingAction = null
+            R.string.email_consent_denied
+        }
+    }
+
+    fun dismissConsent() {
+        consentRequired.value = false
+        consentIntent.value = null
+        pendingAction = null
+    }
+}

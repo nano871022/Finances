@@ -179,6 +179,17 @@ Messages:
     <string name="total_quote_next_end">Total Siguiente</string>
     <string name="saved">Guardado</string>
     <string name="email_read_process_completed">Procesos carga datos correo electronico finalizado</string>
+    <string name="email_consent_title">Autorización de Gmail</string>
+    <string name="email_consent_message">Para leer tus correos necesitas autorizar el acceso a Gmail. ¿Quieres continuar?</string>
+    <string name="email_consent_confirm">Autorizar</string>
+    <string name="email_consent_dismiss">Ahora no</string>
+    <string name="email_consent_granted">Autorización concedida. Continuando con la operación.</string>
+    <string name="email_consent_denied">No se autorizó el acceso a Gmail. La operación se canceló.</string>
+    <string name="email_consent_unavailable">No se pudo abrir la pantalla de autorización. Ve a Inicio de sesión para conceder el permiso.</string>
+    <string name="email_access_not_granted">No hay una cuenta de Gmail autorizada. Ve a Inicio de sesión para conceder el permiso.</string>
+    <string name="email_read_process_error">No fue posible leer el correo. Intenta nuevamente.</string>
+    <string name="email_samples_process_error">No fue posible cargar los correos de ejemplo. Intenta nuevamente.</string>
+    <string name="email_validation_process_error">No fue posible validar el patrón en los correos. Intenta nuevamente.</string>
     <string name="settings_credit_card_boughts">Configuración Compras</string>
     <string name="read_email">Leer Correo Electrónico</string>
     <string name="simulator">Simulador</string>

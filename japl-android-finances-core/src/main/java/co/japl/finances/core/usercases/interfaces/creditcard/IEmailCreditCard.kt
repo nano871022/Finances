@@ -28,5 +28,7 @@ interface IEmailCreditCard {
 
     fun isEmailAccessGranted(): Boolean
 
+    fun checkEmailAccess(): Boolean = isEmailAccessGranted()
+
     fun hasActiveEmail(): Boolean
 }

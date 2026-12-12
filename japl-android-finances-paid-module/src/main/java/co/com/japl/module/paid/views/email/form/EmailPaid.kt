@@ -16,12 +16,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import co.com.japl.module.paid.R
 import co.com.japl.module.paid.controllers.emailpaid.form.EmailPaidViewModel
+import co.com.japl.ui.components.EmailConsentDialog
 import co.com.japl.ui.components.*
 import co.com.japl.ui.theme.values.Dimensions
 
@@ -57,6 +62,33 @@ private fun Body(viewModel: EmailPaidViewModel) {
     val bodyPattern = viewModel.bodyPattern
     val isErrorBodyPattern = viewModel.errorBodyPattern
     val aiEnabled = viewModel.isAIValid()
+    val context = LocalContext.current
+
+    val consentLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        viewModel.onConsentResult(result.resultCode)?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    EmailConsentDialog(
+        visible = viewModel.consentRequired.value,
+        title = stringResource(R.string.email_consent_title),
+        message = stringResource(R.string.email_consent_message),
+        confirmText = stringResource(R.string.email_consent_confirm),
+        dismissText = stringResource(R.string.email_consent_dismiss),
+        onConfirm = {
+            val intent = viewModel.consentIntent.value
+            if (intent == null) {
+                Toast.makeText(context, R.string.email_consent_unavailable, Toast.LENGTH_LONG).show()
+                viewModel.dismissConsent()
+            } else {
+                consentLauncher.launch(intent)
+            }
+        },
+        onDismiss = { viewModel.dismissConsent() }
+    )
 
     Scaffold(
         floatingActionButton = { Buttons(addClick = { viewModel.save() }, clear = { viewModel.clean() }) },

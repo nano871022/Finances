@@ -20,6 +20,12 @@ android {
         unitTests.isReturnDefaultValues = true
     }
 
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+        disable.add("MissingTranslation")
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loading_data">Cargando datos</string>
+
+    <string name="products_count">#</string>
+    <string name="products_cost">Total ahorrar</string>
+    <string name="list_projection">Proyecciones</string>
+    <string name="add_projection">Crear Proyección</string>
+    <string name="limite_date">Fecha Limite</string>
+    <string name="months_left_to_pay">Meses Faltantes</string>
+    <string name="saved_cash">Dinero Guardado</string>
+    <string name="projection_closed">Cercano</string>
+    <string name="projection_far">Lejano</string>
+    <string name="create_projection">Crear Proyección</string>
+    <string name="count_projection">Total Proyecciones</string>
+    <string name="total_saved">Total Ahorrado</string>
+    <string name="options_projection">Opciones</string>
+    <string name="not_record_available">No hay datos que mostrar</string>
+    <string name="do_you_want_remove_this_projection">¿Deseas eliminar esta proyección?</string>
+    <string name="record_was_remove_success">Fue eliminado el registro correctamente</string>
+    <string name="record_was_remove_error">No se logro eliminar el registro</string>
+    <string name="close">Cerrar</string>
+    <string name="quote_value">Valor Cuota</string>
+    <string name="months_left_to_pay_short">Faltantes</string>
+    <string name="clean_form">Limpiar</string>
+    <string name="date_of_projection">Fecha de Pago</string>
+    <string name="period_projection">Periodo Ahorro</string>
+    <string name="name_projection">Nombre</string>
+    <string name="value_projection">Valor a Ahorrar</string>
+    <string name="quote_projection">Valor Cuota de la Proyección</string>
+    <string name="save_project_success">Registro Creado Correctamente</string>
+    <string name="save_project_error">Error al crear la proyección</string>
+    <string name="update_project_error">No se logro actualizar la proyección</string>
+    <string name="update_project_success">Se logró actualizar la proyección</string>
+    <string name="clean_period">Limpiar periodo</string>
+    <string name="generate_by_ai">Generar con IA</string>
+    <string name="select_example_sms">Selecciones SMS de ejemplos</string>
+    <string name="generate">Generar</string>
+    <string name="ai_response">Respuesta IA generada</string>
+    <string name="no_data">No hay datos</string>
+    <string name="ok">OK</string>
+    <string name="promt_sms_expreg">
+
+Act as a Java Regex compiler.
+
+Analyze the SMS message and generate a single, linear regular expression that captures: merchant/product name, value, and date.
+
+Technical Escaping Instructions (CRITICAL):
+
+Every dollar sign "$" must be written as "\$". Every forward slash "/" must be written as "\/". Every dot "." that must be treated as a literal must be written as "\.". Every comma "," that must be treated as a literal must be written as "\,". Every asteric "*" that must be treated as a literal must be written as "\*".
+
+Use capture groups () with specific character classes:
+        ([\w ]+) for the merchant/product name.
+        ([\d\.\,]+) for the value.
+        (\d{2}\/\d{2}\/\d{4}) for the date but it depend of date format ex. dd/mm/yyyy.
+
+Do not use generic wildcards like ".+?"; use text anchors from the message and [\w ]+ connectors.
+
+The structure must be compatible with java.util.regex.Pattern.
+
+Response Rules:
+
+Provide ONLY the raw text string.
+Do not use code blocks (```).
+Do not use quotation marks.
+Do not provide explanations or introductions.
+If the result does not include the escape characters "" before "$" and "/", the response will be considered incorrect.
+
+Message:
+%s
+    </string>
+    <string name="download_sms">Descargar SMS</string>
+    <string name="validation_results_title">Resultados de Validación</string>
+    <string name="sms_found">SMS encontrados: %1$d</string>
+    <string name="sms_matched">Coincidencias: %1$d</string>
+    <string name="extracted_name">Nombre: %1$s</string>
+    <string name="extracted_value">Valor: %1$s</string>
+    <string name="extracted_date">Fecha: %1$s</string>
+    <string name="not_extracted">No se logró extraer datos</string>
+    <string name="validation_close">Cerrar</string>
+    <string name="sender">Remitente</string>
+    <string name="subject_email_pattern">Patrón Asunto</string>
+    <string name="message_email_pattern">Patrón Mensaje</string>
+    <string name="select_example_email">Seleccione Email de ejemplos</string>
+    <string name="promt_email_expreg">
+
+Act as a Java Regex compiler.
+
+Analyze the Email body and generate a single, linear regular expression that captures: merchant/product name, value, and date.
+
+Technical Escaping Instructions (CRITICAL):
+
+Every dollar sign "$" must be written as "\$". Every forward slash "/" must be written as "\/". Every dot "." that must be treated as a literal must be written as "\.". Every comma "," that must be treated as a literal must be written as "\,". Every asteric "*" that must be treated as a literal must be written as "\*".
+
+Use capture groups () with specific names:
+        (?&lt;name&gt;[\w ]+) for the merchant/product name.
+        (?&lt;value&gt;[\d\.\,]+) for the value.
+        (?&lt;date&gt;\d{2}\/\d{2}\/\d{4}) for the date but it depend of date format ex. dd/mm/yyyy.
+
+Do not use generic wildcards like ".+?"; use text anchors from the message and [\w ]+ connectors.
+
+The structure must be compatible with java.util.regex.Pattern.
+
+Response Rules:
+
+Provide ONLY the raw text string for SUBJECT and BODY.
+SUBJECT: (regex for email subject)
+BODY: (regex for email body)
+Do not use code blocks (```).
+Do not use quotation marks.
+Do not provide explanations or introductions.
+If the result does not include the escape characters "" before "$" and "/", the response will be considered incorrect.
+
+Email Samples:
+%s
+    </string>
+    <string name="emails_found">Emails encontrados: %1$d</string>
+    <string name="emails_matched">Coincidencias: %1$d</string>
+    <string name="days_email_read">Dias de lectura Email</string>
+    <string name="days_sms_read">Dias de lectura SMS</string>
+    <string name="filter_all">Todos</string>
+    <string name="email_read_process_completed">Proceso de lectura de email completado</string>
+    <string name="email_read">Leer Email</string>
+    <string name="email_list">Lista de Emails</string>
+    <string name="email_address">Email</string>
+    <string name="clone">Duplicar</string>
+    <string name="do_you_wnat_to_delete_email_record">Desea eliminar el registro</string>
+    <string name="ai_model">Modelo IA</string>
+    <string name="select_ai_model">Seleccionar Modelo IA</string>
+    <string name="update">Actualizar</string>
+    <string name="to_pay">A Pagar</string>
+    <string name="paid">Pagado</string>
+    <string name="not_data">No se encontro datos</string>
+    <string name="total_paids">Total Pagado</string>
+    <string name="total">Total</string>
+    <string name="num_paids">#</string>
+    <string name="quote_value_short">Cuota</string>
+    <string name="subject_email">Asunto</string>
+    <string name="navigate_to_login">android-app://co.com.japl.finanzas.module.app/google_login</string>
+    <string name="no_gmail_permission_error">No tienes permisos para usar esta funcionalidad activala en la interface de inicio de sesion</string>
+    <string name="go_to_login_button">Ir a Inicio de Sesión</string>
+    <string name="email_consent_title">Consentimiento de Email</string>
+    <string name="email_consent_message">¿Desea otorgar acceso de lectura de email?</string>
+    <string name="email_consent_confirm">Conceder</string>
+    <string name="email_consent_dismiss">Cancelar</string>
+    <string name="email_consent_granted">Acceso concedido</string>
+    <string name="email_consent_denied">Acceso denegado</string>
+    <string name="email_consent_unavailable">No disponible</string>
+    <string name="email_access_not_granted">Acceso de email no concedido</string>
+    <string name="email_read_process_error">Error en el proceso de lectura de email</string>
+    <string name="email_samples_process_error">Error al procesar muestras de email</string>
+    <string name="email_validation_process_error">Error en la validación de email</string>
+    <string name="go_to_list">Ver lista de ingresos</string>
+    <string name="go_to_periods">Ver meses list</string>
+    <string name="go_to_add">Crear nuevo registro</string>
+    <string name="account">Cuenta</string>
+    <string name="period">Periodo</string>
+    <string name="count">Cuenta</string>
+    <string name="paid_total">Total Pagado</string>
+    <string name="incomes_total">Total Ingresos</string>
+    <string name="incomes_less_paids">Ingresos - Pagos</string>
+    <string name="add_paid">Agregar pago</string>
+    <string name="value">Cantidad</string>
+    <string name="date_paid">Fecha de pago</string>
+    <string name="name_item">Nombre</string>
+    <string name="value_item">Cantidad</string>
+    <string name="delete">Eliminar</string>
+    <string name="edit">Actualizar</string>
+    <string name="recurrent">Recurrente</string>
+    <string name="copy">Copiar</string>
+    <string name="end">Finalizar</string>
+    <string name="setting">Configuración</string>
+    <string name="msm_read_num">Dias de lectura SMS</string>
+    <string name="email_read_num">Dias de lectura Email</string>
+    <string name="year">Año</string>
+    <string name="month">Mes</string>
+    <string name="see">Ver</string>
+    <string name="create">Crear</string>
+    <string name="name">Nombre</string>
+    <string name="add_input_account">Agregar ingreso</string>
+    <string name="update_input_value">Actualizar Valor</string>
+    <string name="active">Activo</string>
+    <string name="monthly">Mensual</string>
+    <string name="bi_monthly">Quincenal</string>
+    <string name="trimesterly">Trimestral</string>
+    <string name="quarterly">Cuatrimestral</string>
+    <string name="semesterly">Semestral</string>
+    <string name="yearly">Anual</string>
+    <string name="delete_input">Eliminar ingreso</string>
+    <string name="update_value_paymnet">Actualizar cantidad de pago</string>
+    <string name="cancel">Cancelar</string>
+    <string name="num_inputs">Cantidad</string>
+    <string name="input_total">Total</string>
+    <string name="monthly_input_total">Total mensual</string>
+    <string name="yearly_input_total">Total anual</string>
+    <string name="save">Guardar</string>
+    <string name="validate">Validar</string>
+    <string name="pattern">Patrón</string>
+    <string name="phone_number">Número de teléfono</string>
+    <string name="kind_rate">Tipo de tasa</string>
+    <string name="enabled">Habilitar</string>
+    <string name="disabled">Deshabilitar</string>
+    <string name="duplicate">Duplicado</string>
+    <string name="wiki_paid_url">https://github.com/nano871022/Finances/wiki/Pagos</string>
+    <string name="wiki_paid_description">Información sobre pagos por tarjeta de débito o efectivo</string>
+    <string name="wiki_sms_paid_url">https://github.com/nano871022/Finances/wiki/SMS</string>
+    <string name="wiki_sms_paid_description">Información sobre lectura de SMS para pagos por tarjeta/dinero</string>
+    <string name="wiki_account_url">https://github.com/nano871022/Finances/wiki/Cuentas</string>
+    <string name="wiki_account_description">Información sobre configuración de cuentas para pagos</string>
+
+    <array name="months_short">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </array>
+
+    <string name="navigate_account_code">android-app://co.com.japl.finanzas.module.app/accounts/inputs?code_paid=%d</string>
+    <string name="navigate_account">android-app://co.com.japl.finanzas.module.app/accounts/inputs</string>
+    <string name="navigate_input">android-app://co.com.japl.finanzas.module.app/accounts/input?account_code=%d</string>
+    <string name="navigate_input_edit">android-app://co.com.japl.finanzas.module.app/accounts/input?account_code=%d&amp;input_code=%d</string>
+    <string name="navigate_paid">android-app://co.com.japl.finanzas.module.app/paid/form?code_paid=%d&amp;code_account=%d</string>
+    <string name="navigate_paid_create">android-app://co.com.japl.finanzas.module.app/paid/form?code_account=%d</string>
+    <string name="navigate_paids">android-app://co.com.japl.finanzas.module.app/paid/list?code_account=%d&amp;period=%s</string>
+    <string name="navigate_period">android-app://co.com.japl.finanzas.module.app/paid/period?code_account=%d</string>
+    <string name="navigate_monthly">android-app://co.com.japl.finanzas.module.app/paid/monthly?period=%s</string>
+    <string name="navigate_sms_form">android-app://co.com.japl.finanzas.module.app/paid/sms</string>
+    <string name="navigate_sms_form_code">android-app://co.com.japl.finanzas.module.app/paid/sms?code_sms_paid=%d</string>
+    <string name="navigate_email_paid_list">android-app://co.com.japl.finanzas.module.app/paid/email/list</string>
+    <string name="navigate_email_paid_form">android-app://co.com.japl.finanzas.module.app/paid/email/form</string>
+    <string name="navigate_email_paid_form_code">android-app://co.com.japl.finanzas.module.app/paid/email/form?code_email_paid=%d</string>
+    <string name="navigate_projection_list">android-app://co.com.japl.finanzas.module.app/paid/projection/list</string>
+    <string name="navigate_projection_form">android-app://co.com.japl.finanzas.module.app/paid/projection/form</string>
+    <string name="navigate_projection_form_edit">android-app://co.com.japl.finanzas.module.app/paid/projection/form?id=%d</string>
+
+    <string name="dialog_delete">Eliminar el registro?</string>
+
+    <string name="toast_update_successful">Actualizado exitosamente</string>
+    <string name="toast_update_error">No se pudo completar la actualización</string>
+    <string name="toast_save_successful">Registro creado exitosamente</string>
+    <string name="toast_save_error">No se pudo crear el registro</string>
+    <string name="toast_successful_deleted">Eliminado exitosamente</string>
+    <string name="toast_unsuccessful_deleted">No se pudo eliminar el registro</string>
+    <string name="toast_successful_end_recurrent">El pago recurrente se terminó exitosamente</string>
+    <string name="toast_unsuccessful_end_recurrent">El pago recurrente no pudo terminarse</string>
+    <string name="toast_successful_copy">Copiado exitosamente</string>
+    <string name="toast_unsuccessful_copy">La copia no pudo completarse</string>
+    <string name="toast_do_you_want_to_delete_this_record">Eliminar este registro?</string>
+    <string name="toast_successful_enabled">Habilitado exitosamente</string>
+    <string name="toast_dont_successful_enabled">No se pudo habilitar el registro</string>
+    <string name="toast_successful_disabled">Deshabilitado exitosamente</string>
+    <string name="toast_dont_successful_disabled">No se pudo deshabilitar el registro</string>
+    <string name="toast_saves_successful">Guardado exitosamente</string>
+</resources>

@@ -23,7 +23,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -153,7 +153,7 @@ fun Recap(model:RecapViewModel= viewModel()) {
                             )
                         }
                     }
-                    Divider(
+                    HorizontalDivider(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = Dimensions.PADDING_SHORT, bottom = Dimensions.PADDING_SHORT)
@@ -257,7 +257,7 @@ fun Recap(model:RecapViewModel= viewModel()) {
                             Icon(imageVector = Icons.Rounded.Close, contentDescription = stringResource(id = R.string.close))
                         }
                     }
-                    Divider(
+                    HorizontalDivider(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = Dimensions.PADDING_SHORT, bottom = Dimensions.PADDING_SHORT)
@@ -343,7 +343,7 @@ private fun DialogStart(model:RecapViewModel){
                            contentDescription = stringResource(id = R.string.close))
                    }
                }
-               Divider(
+               HorizontalDivider(
                    modifier = Modifier
                        .fillMaxWidth()
                        .padding(top = Dimensions.PADDING_SHORT, bottom = Dimensions.PADDING_SHORT)
@@ -356,7 +356,7 @@ private fun DialogStart(model:RecapViewModel){
                TextButton(onClick = {
 
                }){Text(text = stringResource(id = R.string.simulator_fix_quote),color = MaterialTheme.colorScheme.onSurface)}
-               Divider(modifier = Modifier.fillMaxWidth())
+               HorizontalDivider(modifier = Modifier.fillMaxWidth())
                TextButton(onClick = {
 
                }){Text(text = stringResource(id = R.string.projection_payment),color = MaterialTheme.colorScheme.onSurface)}

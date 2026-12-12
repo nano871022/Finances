@@ -1,4 +1,4 @@
-package co.japl.android.myapplication
+package co.japl.android.myapplication.finanzas
 
 import android.Manifest
 import android.content.BroadcastReceiver
@@ -19,52 +19,65 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
-import androidx.navigation.ui.*
+import androidx.navigation.ui.AppBarConfiguration
+import androidx.navigation.ui.navigateUp
+import androidx.navigation.ui.setupActionBarWithNavController
 import co.com.japl.finances.iports.observables.ISMSObserver
-import co.japl.android.myapplication.finanzas.controller.*
 import co.com.japl.finances.iports.inbounds.common.ISMSBoadcastReceiver
+import co.japl.android.myapplication.finanzas.navigation.TopLevelNavigation
+import co.japl.android.myapplication.R
 
 import com.google.android.gms.drive.*
 import com.google.android.material.navigation.NavigationView
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlin.IllegalArgumentException
+import kotlin.collections.isNotEmpty
 
 @AndroidEntryPoint
-class MainActivity : AppCompatActivity(){
-    var drawLayout:DrawerLayout? = null
-    var bundle:Bundle?=null
-    lateinit var  navController:NavController
-    lateinit var  appBarConfiguration:AppBarConfiguration
+class MainActivity : AppCompatActivity() {
+    var drawLayout: DrawerLayout? = null
+    var bundle: Bundle? = null
+    lateinit var navController: NavController
+    lateinit var appBarConfiguration: AppBarConfiguration
 
     @Inject lateinit var smsBroadcastReceiver: ISMSBoadcastReceiver
-    @Inject lateinit var subscribers:Map<Class<*>,@JvmSuppressWildcards ISMSObserver>
+    @Inject lateinit var subscribers: Map<Class<*>, @JvmSuppressWildcards ISMSObserver>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        //val policy = StrictMode.ThreadPolicy.Builder().permitAll().build()
-        //StrictMode.setThreadPolicy(policy)
         setContentView(R.layout.activity_main)
         bundle = savedInstanceState
-        val drawLayout =  findViewById<DrawerLayout>(R.id.draw_layout)
+        val drawLayout = findViewById<DrawerLayout>(R.id.draw_layout)
         val navHost = supportFragmentManager.findFragmentById(R.id.nav_host_fragment)
         val navHostFragment = navHost as NavHostFragment
         navController = navHostFragment.navController
-        appBarConfiguration = AppBarConfiguration(navController.graph,drawLayout)
+        appBarConfiguration = AppBarConfiguration(navController.graph, drawLayout)
         val toolbar = findViewById<Toolbar>(R.id.tool_bar)
         findViewById<NavigationView>(R.id.navigation_view).setNavigationItemSelectedListener(this::onNavigationItemSelected)
         setSupportActionBar(toolbar)
         supportActionBar?.setDisplayShowTitleEnabled(false)
-        setupActionBarWithNavController(navController,appBarConfiguration)
+        setupActionBarWithNavController(navController, appBarConfiguration)
         checkAndRequestSmsPermissions()
 
         subscriberSMS()
-
     }
 
-    private fun subscriberSMS(){
+    override fun onSupportNavigateUp(): Boolean {
+        try {
+            if (isTablet() && navController.previousBackStackEntry == null) {
+                return false
+            }
+
+            return navController.navigateUp(appBarConfiguration) || super.onSupportNavigateUp()
+        } catch (e: IllegalArgumentException) {
+            return false
+        }
+    }
+
+    private fun subscriberSMS() {
         subscribers.values.toList().takeIf { it.isNotEmpty() }?.let {
             registerReceiver(
                 smsBroadcastReceiver as BroadcastReceiver,
@@ -78,27 +91,23 @@ class MainActivity : AppCompatActivity(){
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if(requestCode == 1){
-            if(!(grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED)){
+        if (requestCode == 1) {
+            if (!(grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED)) {
                 Toast.makeText(applicationContext, "Permissions not granted to SMS", Toast.LENGTH_SHORT).show()
             }
         }
     }
 
     private fun onNavigationItemSelected(item: MenuItem): Boolean {
-        Log.d(this.javaClass.name,"on navigation item selected $item ")
-        try {
-            NavigationUI.onNavDestinationSelected(item, navController)
-        } catch (e: IllegalArgumentException) {
-            Log.e(this.javaClass.name, "on navigation item selected failed: ${e.message}", e)
-        }
-        findViewById<DrawerLayout>(R.id.draw_layout).setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
+        Log.d(this.javaClass.name, "on navigation item selected $item ")
+        TopLevelNavigation.navigate(navController, item)
+        findViewById<DrawerLayout>(R.id.draw_layout)
+            .setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
         return true
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
-        Log.d(this.javaClass.name," on create optiones menu $menu")
-        menuInflater.inflate(R.menu.setting_menu,menu)
+        menuInflater.inflate(R.menu.setting_menu, menu)
         return true
     }
 
@@ -106,26 +115,16 @@ class MainActivity : AppCompatActivity(){
         if (item.itemId == android.R.id.home) {
             return super.onOptionsItemSelected(item)
         }
-        try {
-            if (!isTablet()) {
-                findViewById<DrawerLayout>(R.id.draw_layout).setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
-            }
-            return NavigationUI.onNavDestinationSelected(
-                item,
-                navController
-            ) || super.onOptionsItemSelected(item)
-        } catch (e: IllegalArgumentException) {
-            Log.e(this.javaClass.name, "on options item selected failed: ${e.message}", e)
-            return false
-        } catch (e: Exception) {
-            Log.e(this.javaClass.name,"on options item selected $e")
-            return false
+        if (!isTablet()) {
+            findViewById<DrawerLayout>(R.id.draw_layout)
+                .setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
         }
+        return TopLevelNavigation.navigate(navController, item) || super.onOptionsItemSelected(item)
     }
 
-    private fun isTablet():Boolean{
+    private fun isTablet(): Boolean {
         val res = resources.getDimension(R.dimen.open_menu)
-        Log.d(this.javaClass.name,"open menu $res")
+        Log.d(this.javaClass.name, "open menu $res")
         return res != 0F
     }
 
@@ -150,17 +149,4 @@ class MainActivity : AppCompatActivity(){
             .setNegativeButton(R.string.cancel, null)
             .show()
     }
-
-    override fun onSupportNavigateUp(): Boolean {
-        try {
-            if (isTablet() && navController.previousBackStackEntry == null) {
-                return false
-            }
-
-            return navController.navigateUp(appBarConfiguration) || super.onSupportNavigateUp()
-        }catch (e:IllegalArgumentException){
-            return false
-        }
-    }
-
 }

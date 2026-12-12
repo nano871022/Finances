@@ -16,26 +16,26 @@
             app:destination="@id/list_bought"
             app:enterAnim="@android:anim/fade_in"
             app:exitAnim="@android:anim/fade_out"
-            app:popUpToInclusive="true"
+            
             />
         <action
             android:id="@+id/action_item_menu_side_boughtmade_to_buy_credit_card"
             app:enterAnim="@android:anim/fade_in"
             app:exitAnim="@android:anim/fade_out"
             app:destination="@id/buy_credit_card"
-            app:popUpToInclusive="true"/>
+            />
         <action
             android:id="@+id/action_item_menu_side_boughtmade_to_cash_advance_fragment"
             app:destination="@id/cash_advance_fragment"
-            app:popUpToInclusive="true"/>
+            />
         <action
             android:id="@+id/action_item_menu_side_boughtmade_to_list_periods"
             app:destination="@id/list_periods"
-            app:popUpToInclusive="true"/>
+            />
         <action
             android:id="@+id/action_item_menu_side_boughtmade_to_boughWalletController"
             app:destination="@id/boughWalletController"
-            app:popUpToInclusive="true"/>
+            />
         <action
             android:id="@+id/action_item_menu_side_boughtmade_to_createCreditCard"
             app:destination="@id/createCreditCard" />
@@ -98,7 +98,7 @@
         <action
             android:id="@+id/action_list_periods_to_list_bought"
             app:destination="@id/list_bought"
-            app:popUpToInclusive="true"/>
+            />
 
         <deepLink app:uri="android-app://co.com.japl.finanzas.module.app/BoughtPeriodList"/>
 
@@ -151,7 +151,7 @@
             app:enterAnim="@android:anim/fade_in"
             app:exitAnim="@android:anim/fade_out"
             app:destination="@id/createCreditCard"
-            app:popUpToInclusive="true"/>
+            />
         <action
             android:id="@+id/action_item_menu_setting_credit_card_to_listCreditCardSetting"
             app:destination="@id/listCreditCardSetting" />
@@ -179,7 +179,7 @@
             app:enterAnim="@android:anim/fade_in"
             app:exitAnim="@android:anim/fade_out"
             app:destination="@id/taxes"
-            app:popUpToInclusive="true"/>
+            />
         <deepLink app:uri="android-app://co.com.japl.finanzas.modulo.app/credit_rates"/>
     </fragment>
     <fragment
@@ -230,7 +230,7 @@
         <action
             android:id="@+id/action_listCreditCardSetting_to_creditCardSettingFragment"
             app:destination="@id/creditCardSettingFragment"
-            app:popUpToInclusive="true"/>
+            />
         <deepLink app:uri="android-app://co.com.japl.finanzas.module.app/list_credit_card_setting"/>
 
     </fragment>

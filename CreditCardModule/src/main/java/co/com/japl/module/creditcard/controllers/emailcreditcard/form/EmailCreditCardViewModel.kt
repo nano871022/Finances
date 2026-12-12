@@ -1,5 +1,9 @@
 ﻿package co.com.japl.module.creditcard.controllers.emailcreditcard.form
 
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -9,8 +13,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
 import co.com.japl.finances.iports.dtos.CreditCardDTO
 import co.com.japl.finances.iports.dtos.EmailCreditCardDTO
-import android.util.Log
-import android.content.Context
+import co.com.japl.finances.iports.exceptions.EmailConsentRequiredException
 import co.com.japl.finances.iports.dtos.EmailValidationDTO
 import co.com.japl.finances.iports.enums.KindInterestRateEnum
 import co.com.japl.finances.iports.inbounds.common.ILLMService
@@ -75,15 +78,30 @@ class EmailCreditCardViewModel @AssistedInject constructor(
     val llmModels = mutableStateListOf<Pair<Int, String>>()
     val selectedLLMModel = mutableStateOf<Pair<Int, String>?>(null)
 
+    val consentRequired = mutableStateOf(false)
+    val consentIntent = mutableStateOf<Intent?>(null)
+    private var pendingAction: (() -> Unit)? = null
+
     fun loadEmailSamples() {
         if (sender.value.isNotEmpty()) {
             viewModelScope.launch {
-                withContext(Dispatchers.IO) {
-                    svc?.getEmailList(sender.value, subjectPattern.value, numDaysRead.value.toIntOrNull() ?: 30)
-                }?.let { list ->
-                    emailSamples.clear()
-                    list.map { Pair(it, false) }.forEach(emailSamples::add)
-                    showEmailDialog.value = true
+                try {
+                    withContext(Dispatchers.IO) {
+                        svc?.getEmailList(sender.value, subjectPattern.value, numDaysRead.value.toIntOrNull() ?: 30)
+                    }?.let { list ->
+                        emailSamples.clear()
+                        list.map { Pair(it, false) }.forEach(emailSamples::add)
+                        showEmailDialog.value = true
+                    }
+                } catch (e: EmailConsentRequiredException) {
+                    pendingAction = { loadEmailSamples() }
+                    consentIntent.value = e.consentIntent
+                    consentRequired.value = true
+                    showEmailDialog.value = false
+                } catch (e: Exception) {
+                    Log.e("EmailCCViewModel", "Error cargando correos: ${e.message}", e)
+                    showEmailDialog.value = false
+                    context?.let { Toast.makeText(it, R.string.email_samples_process_error, Toast.LENGTH_LONG).show() }
                 }
             }
         }
@@ -110,7 +128,7 @@ class EmailCreditCardViewModel @AssistedInject constructor(
                         }
                     }
                     if (lines.size == 1 && !response.contains("SUBJECT:", ignoreCase = true)) {
-                         bodyPattern.value = response.trim().removeSurrounding("`").removePrefix("regex").trim()
+                        bodyPattern.value = response.trim().removeSurrounding("`").removePrefix("regex").trim()
                     }
                     progress.floatValue = 1.0f
                     load.value = false
@@ -133,33 +151,28 @@ class EmailCreditCardViewModel @AssistedInject constructor(
 
     fun save() {
         validate()
-        emailCreditCard?.let { dto ->
-            if (!errorKindInterestRate.value && !errorSender.value && !errorSubjectPattern.value && !errorBodyPattern.value && !errorCreditCard.value) {
-                viewModelScope.launch {
-                    if (dto.id == 0) {
-                        val id = withContext(Dispatchers.IO) {
-                            svc?.create(dto) ?: 0
-                        }
-                        if (id > 0) {
-                            emailCreditCard = dto.copy(id = id)
-                            context?.let { Toast.makeText(it, R.string.toast_successful_insert, Toast.LENGTH_SHORT).show() }
-                            navController?.popBackStack()
-                        } else {
-                            context?.let { Toast.makeText(it, R.string.toast_unsuccessful_insert, Toast.LENGTH_SHORT).show() }
-                        }
+        emailCreditCard?.let { dto -> if (!errorKindInterestRate.value && !errorSender.value && !errorSubjectPattern.value && !errorBodyPattern.value && !errorCreditCard.value) {
+            viewModelScope.launch {
+                if (dto.id == 0) {
+                    val id = withContext(Dispatchers.IO) { svc?.create(dto) ?: 0 }
+                    if (id > 0) {
+                        emailCreditCard = dto.copy(id = id)
+                        context?.let { Toast.makeText(it, R.string.toast_successful_insert, Toast.LENGTH_SHORT).show() }
+                        navController?.popBackStack()
                     } else {
-                        val result = withContext(Dispatchers.IO) {
-                            svc?.update(dto) ?: false
-                        }
-                        if (result) {
-                            context?.let { Toast.makeText(it, R.string.toast_successful_update, Toast.LENGTH_SHORT).show() }
-                            navController?.popBackStack()
-                        } else {
-                            context?.let { Toast.makeText(it, R.string.toast_dont_successful_update, Toast.LENGTH_SHORT).show() }
-                        }
+                        context?.let { Toast.makeText(it, R.string.toast_unsuccessful_insert, Toast.LENGTH_SHORT).show() }
+                    }
+                } else {
+                    val result = withContext(Dispatchers.IO) { svc?.update(dto) ?: false }
+                    if (result) {
+                        context?.let { Toast.makeText(it, R.string.toast_successful_update, Toast.LENGTH_SHORT).show() }
+                        navController?.popBackStack()
+                    } else {
+                        context?.let { Toast.makeText(it, R.string.toast_dont_successful_update, Toast.LENGTH_SHORT).show() }
                     }
                 }
             }
+        }
         }
     }
 
@@ -184,6 +197,9 @@ class EmailCreditCardViewModel @AssistedInject constructor(
         numDaysRead.value = "30"
         errorNumDaysRead.value = false
         showDaysField.value = false
+        consentRequired.value = false
+        consentIntent.value = null
+        pendingAction = null
     }
 
     fun validatePatternWithMessages() {
@@ -196,21 +212,21 @@ class EmailCreditCardViewModel @AssistedInject constructor(
                 validating.value = true
                 showPopup.value = true
                 validationResults.clear()
-                runCatching {
+                try {
                     withContext(Dispatchers.IO) {
                         svc?.validateMessagePattern(dto, numDaysRead.value.toIntOrNull() ?: 30) ?: emptyList()
                     }
-                }.onFailure { e ->
+                } catch (e: EmailConsentRequiredException) {
+                    validating.value = false
+                    showPopup.value = false
+                    validationResult.value = ""
+                    pendingAction = { validatePatternWithMessages() }
+                    consentIntent.value = e.consentIntent
+                    consentRequired.value = true
+                }
+                catch (e: Exception) {
                     validating.value = false
                     validationResult.value = "Error: ${e.message}"
-                }.onSuccess { list ->
-                    validating.value = false
-                    validationResults.addAll(list)
-                    if (list.isNotEmpty()) {
-                        validationResult.value = "Success"
-                    } else {
-                        validationResult.value = "Not found messages"
-                    }
                 }
             }
         }
@@ -296,5 +312,23 @@ class EmailCreditCardViewModel @AssistedInject constructor(
         }
         progress.floatValue = 0.8f
     }
-}
 
+    fun onConsentResult(resultCode: Int): Int? {
+        consentRequired.value = false
+        consentIntent.value = null
+        return if (resultCode == Activity.RESULT_OK) {
+            pendingAction?.invoke()
+            pendingAction = null
+            R.string.email_consent_granted
+        } else {
+            pendingAction = null
+            R.string.email_consent_denied
+        }
+    }
+
+    fun dismissConsent() {
+        consentRequired.value = false
+        consentIntent.value = null
+        pendingAction = null
+    }
+}

@@ -69,6 +69,8 @@ class EmailCreditCard @Inject constructor(val svc: IEmailCreditCard) : IEmailCre
         return svc.isEmailAccessGranted()
     }
 
+    override fun checkEmailAccess(): Boolean = svc.checkEmailAccess()
+
     override fun hasActiveEmail(): Boolean {
         return svc.hasActiveEmail()
     }

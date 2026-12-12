@@ -9,7 +9,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
-import org.mockito.Mockito.mock
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -21,7 +20,7 @@ class ProjectionListViewModelTest {
     @Test
     fun constructor_whenCreated_thenDoesNotLoadFromCore() {
         val fake = FakeProjectionListPort(mutableListOf(dto(1)))
-        val viewModel = ProjectionListViewModel(mock(Application::class.java), fake, null)
+        val viewModel = ProjectionListViewModel(object : Application() {}, fake, null)
 
         Thread.sleep(100)
 
@@ -32,7 +31,7 @@ class ProjectionListViewModelTest {
     @Test
     fun reload_whenCalled_thenLoadsFromCore() {
         val fake = FakeProjectionListPort(mutableListOf(dto(1)))
-        val viewModel = ProjectionListViewModel(mock(Application::class.java), fake, null)
+        val viewModel = ProjectionListViewModel(object : Application() {}, fake, null)
 
         viewModel.reload()
 

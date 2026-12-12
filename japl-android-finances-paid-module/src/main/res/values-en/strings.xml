@@ -40,23 +40,19 @@
     <string name="no_data">No data</string>
     <string name="ok">OK</string>
     <string name="promt_sms_expreg">
+
 Act as a Java Regex compiler.
 
 Analyze the SMS message and generate a single, linear regular expression that captures: merchant/product name, value, and date.
 
 Technical Escaping Instructions (CRITICAL):
 
-Every dollar sign "$" must be written as "\$".
-Every forward slash "/" must be written as "\/".
-Every dot "." that must be treated as a literal must be written as "\.".
-Every comma "," that must be treated as a literal must be written as "\,".
-Every asteric "*" that must be treated as a literal must be written as "\*".
+Every dollar sign "$" must be written as "\$". Every forward slash "/" must be written as "\/". Every dot "." that must be treated as a literal must be written as "\.". Every comma "," that must be treated as a literal must be written as "\,". Every asteric "*" that must be treated as a literal must be written as "\*".
 
 Use capture groups () with specific character classes:
         ([\w ]+) for the merchant/product name.
         ([\d\.\,]+) for the value.
         (\d{2}\/\d{2}\/\d{4}) for the date but it depend of date format ex. dd/mm/yyyy.
-
 
 Do not use generic wildcards like ".+?"; use text anchors from the message and [\w ]+ connectors.
 
@@ -87,17 +83,14 @@ Message:
     <string name="message_email_pattern">Message pattern</string>
     <string name="select_example_email">Select sample emails</string>
     <string name="promt_email_expreg">
+
 Act as a Java Regex compiler.
 
 Analyze the Email body and generate a single, linear regular expression that captures: merchant/product name, value, and date.
 
 Technical Escaping Instructions (CRITICAL):
 
-Every dollar sign "$" must be written as "\$".
-Every forward slash "/" must be written as "\/".
-Every dot "." that must be treated as a literal must be written as "\.".
-Every comma "," that must be treated as a literal must be written as "\,".
-Every asteric "*" that must be treated as a literal must be written as "\*".
+Every dollar sign "$" must be written as "\$". Every forward slash "/" must be written as "\/". Every dot "." that must be treated as a literal must be written as "\.". Every comma "," that must be treated as a literal must be written as "\,". Every asteric "*" that must be treated as a literal must be written as "\*".
 
 Use capture groups () with specific names:
         (?&lt;name&gt;[\w ]+) for the merchant/product name.
@@ -146,7 +139,17 @@ Email Samples:
     <string name="navigate_to_login">android-app://co.com.japl.finanzas.module.app/google_login</string>
     <string name="no_gmail_permission_error">You do not have permission for this feature. Enable it in the sign-in interface</string>
     <string name="go_to_login_button">Go to sign-in</string>
-
+    <string name="email_consent_title">Email Consent</string>
+    <string name="email_consent_message">Do you want to grant email reading access?</string>
+    <string name="email_consent_confirm">Grant</string>
+    <string name="email_consent_dismiss">Dismiss</string>
+    <string name="email_consent_granted">Access granted</string>
+    <string name="email_consent_denied">Access denied</string>
+    <string name="email_consent_unavailable">Unavailable</string>
+    <string name="email_access_not_granted">Email access not granted</string>
+    <string name="email_read_process_error">Email read process error</string>
+    <string name="email_samples_process_error">Email samples process error</string>
+    <string name="email_validation_process_error">Email validation process error</string>
     <string name="go_to_list">View income list</string>
     <string name="go_to_periods">View months list</string>
     <string name="go_to_add">Create new record</string>
@@ -175,6 +178,7 @@ Email Samples:
     <string name="create">Create</string>
     <string name="name">Name</string>
     <string name="add_input_account">Add income</string>
+    <string name="update_input_value">Update Value</string>
     <string name="active">Active</string>
     <string name="monthly">Monthly</string>
     <string name="bi_monthly">Bi-monthly</string>
@@ -183,10 +187,6 @@ Email Samples:
     <string name="semesterly">Semiannual</string>
     <string name="yearly">Yearly</string>
     <string name="delete_input">Delete income</string>
-    <string name="update_input_value">Update amount</string>
-    <string name="add_account">Add account</string>
-    <string name="kind_of_pay">Payment type</string>
-    <string name="date_input">Income date</string>
     <string name="update_value_paymnet">Update payment amount</string>
     <string name="cancel">Cancel</string>
     <string name="num_inputs">Quantity</string>

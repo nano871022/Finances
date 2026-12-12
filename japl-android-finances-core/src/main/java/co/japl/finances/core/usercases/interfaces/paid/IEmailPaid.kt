@@ -17,5 +17,8 @@ interface IEmailPaid {
 
     fun read(numDaysRead: Int)
     fun isEmailAccessGranted(): Boolean
+
+    fun checkEmailAccess(): Boolean = isEmailAccessGranted()
+
     fun hasActiveEmail(): Boolean
 }

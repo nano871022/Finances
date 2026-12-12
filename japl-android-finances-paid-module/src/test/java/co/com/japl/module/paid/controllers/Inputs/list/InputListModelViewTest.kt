@@ -9,7 +9,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import org.mockito.Mockito.mock
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
@@ -25,7 +24,7 @@ class InputListModelViewTest {
         val fake = FakeInputPort(mutableListOf(dto(1)))
         val gate = CountDownLatch(1)
         fake.gate = gate
-        val viewModel = InputListModelView(mock(Application::class.java), 1, null, fake)
+        val viewModel = InputListModelView(object : Application() {}, 1, null, fake)
         viewModel.stateLoader.value = false
 
         viewModel.reload()
@@ -71,4 +70,3 @@ class InputListModelViewTest {
         override fun getTotalInputs(codeAccount: Int, period: YearMonth): Double = 0.0
     }
 }
-
