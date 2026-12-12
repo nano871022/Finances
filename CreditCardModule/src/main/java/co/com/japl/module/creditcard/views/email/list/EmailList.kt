@@ -86,8 +86,6 @@ fun EmailList(viewModel: EmailListCreditCardViewModel){
             }
         }
     } else {
-        LaunchedEffect(Unit) { viewModel.validateAccess() }
-
         LoadingProgress(
             message = R.string.loading_data,
             showProgress = load,
@@ -96,25 +94,27 @@ fun EmailList(viewModel: EmailListCreditCardViewModel){
         ) {
             BodyMain(viewModel)
         }
-
-        EmailConsentDialog(
-            visible = viewModel.consentRequired.value,
-            title = stringResource(R.string.email_consent_title),
-            message = stringResource(R.string.email_consent_message),
-            confirmText = stringResource(R.string.email_consent_confirm),
-            dismissText = stringResource(R.string.email_consent_dismiss),
-            onConfirm = {
-                val intent = viewModel.consentIntent.value
-                if (intent == null) {
-                    Toast.makeText(context, R.string.email_consent_unavailable, Toast.LENGTH_LONG).show()
-                    viewModel.dismissConsent()
-                } else {
-                    consentLauncher.launch(intent)
-                }
-            },
-            onDismiss = { viewModel.dismissConsent() }
-        )
     }
+
+    LaunchedEffect(Unit) { viewModel.validateAccess() }
+
+    EmailConsentDialog(
+        visible = viewModel.consentRequired.value,
+        title = stringResource(R.string.email_consent_title),
+        message = stringResource(R.string.email_consent_message),
+        confirmText = stringResource(R.string.email_consent_confirm),
+        dismissText = stringResource(R.string.email_consent_dismiss),
+        onConfirm = {
+            val intent = viewModel.consentIntent.value
+            if (intent == null) {
+                Toast.makeText(context, R.string.email_consent_unavailable, Toast.LENGTH_LONG).show()
+                viewModel.dismissConsent()
+            } else {
+                consentLauncher.launch(intent)
+            }
+        },
+        onDismiss = { viewModel.dismissConsent() }
+    )
 }
 
 @Composable

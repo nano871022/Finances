@@ -1,5 +1,8 @@
 package co.com.japl.module.paid.views.paid.list
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +24,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import co.com.japl.module.paid.R
 import co.com.japl.module.paid.controllers.paid.list.PaidViewModel
 import co.com.japl.ui.components.FieldText
+import co.com.japl.ui.components.EmailConsentDialog
 import co.com.japl.ui.components.FloatButton
 import co.com.japl.ui.components.Popup
 import co.com.japl.ui.theme.values.Dimensions
@@ -35,6 +39,14 @@ fun PopupSetting(viewModel: PaidViewModel, state: MutableState<Boolean>) {
     val context = LocalContext.current
     val hasActiveSms = remember { viewModel.hasActiveSms() }
     val hasActiveEmail = remember { viewModel.hasActiveEmail() }
+
+    val consentLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        viewModel.onConsentResult(result.resultCode)?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        }
+    }
 
     Popup(title = R.string.setting, state = state) {
         Scaffold(
@@ -79,4 +91,22 @@ fun PopupSetting(viewModel: PaidViewModel, state: MutableState<Boolean>) {
             }
         }
     }
+
+    EmailConsentDialog(
+        visible = viewModel.consentRequired.value,
+        title = stringResource(R.string.email_consent_title),
+        message = stringResource(R.string.email_consent_message),
+        confirmText = stringResource(R.string.email_consent_confirm),
+        dismissText = stringResource(R.string.email_consent_dismiss),
+        onConfirm = {
+            val intent = viewModel.consentIntent.value
+            if (intent == null) {
+                Toast.makeText(context, R.string.email_consent_unavailable, Toast.LENGTH_LONG).show()
+                viewModel.dismissConsent()
+            } else {
+                consentLauncher.launch(intent)
+            }
+        },
+        onDismiss = { viewModel.dismissConsent() }
+    )
 }

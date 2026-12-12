@@ -105,6 +105,9 @@ class GmailReadImpl @Inject constructor(
         }catch(e: IOException){
             Log.e(this.javaClass.name,"getEmails failed: ${e.message}",e)
             emptyList()
+        }catch(e: Exception){
+            Log.e(this.javaClass.name,"getEmails failed: ${e.message}",e)
+            emptyList()
         }
     }
 

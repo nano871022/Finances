@@ -1,6 +1,9 @@
 ﻿package co.com.japl.module.creditcard.views.email.form
 
 import android.content.res.Configuration
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -39,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -49,6 +53,7 @@ import co.com.japl.module.creditcard.controllers.emailcreditcard.form.EmailCredi
 import co.com.japl.ui.components.AlertDialogOkCancel
 import co.com.japl.ui.components.Carousel
 import co.com.japl.ui.components.CheckBoxField
+import co.com.japl.ui.components.EmailConsentDialog
 import co.com.japl.ui.components.FieldSelect
 import co.com.japl.ui.components.FieldText
 import co.com.japl.ui.components.FloatButton
@@ -62,10 +67,38 @@ import co.com.japl.ui.theme.values.Dimensions
 @Composable
 fun EmailBought(viewModel: EmailCreditCardViewModel){
     val load = remember { viewModel.load }
+    val context = LocalContext.current
+
+    val consentLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        viewModel.onConsentResult(result.resultCode)?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        }
+    }
 
     OnResumeEffect {
         viewModel.reload()
     }
+
+    EmailConsentDialog(
+        visible = viewModel.consentRequired.value,
+        title = stringResource(R.string.email_consent_title),
+        message = stringResource(R.string.email_consent_message),
+        confirmText = stringResource(R.string.email_consent_confirm),
+        dismissText = stringResource(R.string.email_consent_dismiss),
+        onConfirm = {
+            val intent = viewModel.consentIntent.value
+            if (intent == null) {
+                Toast.makeText(context, R.string.email_consent_unavailable, Toast.LENGTH_LONG).show()
+                viewModel.dismissConsent()
+            } else {
+                consentLauncher.launch(intent)
+            }
+        },
+        onDismiss = { viewModel.dismissConsent() }
+    )
+
     Column (modifier =  Modifier.fillMaxWidth()){
         LoadingProgress(
             message = R.string.loading_data,

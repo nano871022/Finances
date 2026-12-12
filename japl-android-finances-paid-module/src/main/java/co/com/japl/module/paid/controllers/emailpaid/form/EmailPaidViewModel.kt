@@ -182,9 +182,12 @@ class EmailPaidViewModel(
                 showPopup.value = true
                 validationResults.clear()
                 try {
-                    withContext(Dispatchers.IO) {
-                        svc?.validateMessagePattern(dto, numDaysRead.value.toIntOrNull() ?: 30)
+                    val list = withContext(Dispatchers.IO) {
+                        svc?.validateMessagePattern(dto, numDaysRead.value.toIntOrNull() ?: 30) ?: emptyList()
                     }
+                    validating.value = false
+                    validationResults.addAll(list)
+                    validationResult.value = if (list.isNotEmpty()) "Success" else "Not found messages"
                 } catch (e: EmailConsentRequiredException) {
                     validating.value = false
                     showPopup.value = false

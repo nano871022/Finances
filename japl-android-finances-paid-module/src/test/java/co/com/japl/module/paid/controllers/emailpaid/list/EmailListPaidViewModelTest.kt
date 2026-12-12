@@ -2,6 +2,7 @@
 
 import co.com.japl.finances.iports.dtos.EmailPaidDTO
 import co.com.japl.finances.iports.dtos.EmailValidationDTO
+import co.com.japl.finances.iports.exceptions.EmailConsentRequiredException
 import co.com.japl.finances.iports.inbounds.paid.IEmailPaidPort
 import co.com.japl.ui.testutil.MainDispatcherRule
 import co.com.japl.ui.testutil.waitUntil
@@ -74,6 +75,28 @@ class EmailListPaidViewModelTest {
         assertFalse(viewModel.load.value)
     }
 
+    @Test
+    fun when_validateAccessRequiresConsent_thenConsentStateIsExposed() {
+        val fake = FakeEmailPaidPort(mutableListOf(), EmailConsentRequiredException(null))
+        val viewModel = EmailListPaidViewModel(fake, null)
+
+        viewModel.validateAccess()
+
+        waitUntil { viewModel.consentRequired.value }
+        assertTrue(viewModel.consentRequired.value)
+    }
+
+    @Test
+    fun when_validateAccessRequiresConsent_thenPermissionIsNotGranted() {
+        val fake = FakeEmailPaidPort(mutableListOf(), EmailConsentRequiredException(null))
+        val viewModel = EmailListPaidViewModel(fake, null)
+
+        viewModel.validateAccess()
+
+        waitUntil { viewModel.consentRequired.value }
+        assertFalse(viewModel.hasGmailPermission.value)
+    }
+
     private fun dto(id: Int, active: Boolean = true) = EmailPaidDTO(
         id = id,
         sender = "sender@test.com",
@@ -85,7 +108,8 @@ class EmailListPaidViewModelTest {
     )
 
     private class FakeEmailPaidPort(
-        private val store: MutableList<EmailPaidDTO>
+        private val store: MutableList<EmailPaidDTO>,
+        private val consentException: EmailConsentRequiredException? = null
     ) : IEmailPaidPort {
 
         var getAllCalls = 0
@@ -123,6 +147,11 @@ class EmailListPaidViewModelTest {
         override fun read(numDaysRead: Int) = Unit
 
         override fun isEmailAccessGranted(): Boolean = true
+
+        override fun checkEmailAccess(): Boolean {
+            consentException?.let { throw it }
+            return true
+        }
 
         override fun hasActiveEmail(): Boolean = true
     }

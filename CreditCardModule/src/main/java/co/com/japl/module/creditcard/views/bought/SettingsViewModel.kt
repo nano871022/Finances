@@ -1,5 +1,6 @@
 package co.com.japl.module.creditcard.views.bought
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.util.Log
@@ -87,8 +88,26 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun save(context: Context) {
-        validation()
+    fun onConsentResult(resultCode: Int): Int? {
+        consentRequired.value = false
+        consentIntent.value = null
+        return if (resultCode == Activity.RESULT_OK) {
+            pendingAction?.invoke()
+            pendingAction = null
+            R.string.email_consent_granted
+        } else {
+            pendingAction = null
+            R.string.email_consent_denied
+        }
+    }
+
+    fun dismissConsent() {
+        consentRequired.value = false
+        consentIntent.value = null
+        pendingAction = null
+    }
+
+    fun save(context: Context) {        validation()
         if ((!hasActiveEmail() || !errorDaysEmailRead.value) && (!hasActiveSms() || !errorDaysSmsRead.value)) {
             if (hasActiveEmail()) {
                 daysEmailRead.value.toIntOrNull()?.let {
