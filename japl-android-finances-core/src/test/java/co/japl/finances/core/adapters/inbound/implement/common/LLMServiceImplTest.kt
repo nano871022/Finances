@@ -9,11 +9,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import org.mockito.ArgumentMatchers.any
-import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mock
+import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.any
 
 class LLMServiceImplTest {
 
@@ -31,13 +31,9 @@ class LLMServiceImplTest {
         serviceImpl = LLMServiceImpl(prefs, llmOutboundPort)
     }
 
-    private fun anyConfig(): LLMConfigDTO {
-        return any(LLMConfigDTO::class.java) ?: LLMConfigDTO(id = 1, name = "test", type = LLMType.GROK, apiKey = "")
-    }
-
     @Test
     fun getAiResponse_whenNoActiveConfig_returnsFailure() = runBlocking {
-        `when`(prefs.getActiveLLMConfig()).thenReturn(null)
+        doReturn(null).`when`(prefs).getActiveLLMConfig()
 
         val result = serviceImpl.getAiResponse("Hello")
 
@@ -48,8 +44,8 @@ class LLMServiceImplTest {
     @Test
     fun getAiResponse_whenActiveConfig_success() = runBlocking {
         val config = LLMConfigDTO(id = 1, name = "Test", type = LLMType.GROK, apiKey = "key", isEnabled = true)
-        `when`(prefs.getActiveLLMConfig()).thenReturn(config)
-        `when`(llmOutboundPort.getAiResponse(anyConfig(), anyString())).thenReturn(Result.success("Success"))
+        doReturn(config).`when`(prefs).getActiveLLMConfig()
+        `when`(llmOutboundPort.getAiResponse(any(), any())).thenReturn(Result.success("Success"))
 
         val result = serviceImpl.getAiResponse("Hello")
 
@@ -60,8 +56,8 @@ class LLMServiceImplTest {
     @Test
     fun getModels_whenActiveConfig_success() = runBlocking {
         val config = LLMConfigDTO(id = 1, name = "Test", type = LLMType.GROK, apiKey = "key", isEnabled = true)
-        `when`(prefs.getActiveLLMConfig()).thenReturn(config)
-        `when`(llmOutboundPort.getModels(anyConfig())).thenReturn(Result.success(listOf("model-1")))
+        doReturn(config).`when`(prefs).getActiveLLMConfig()
+        `when`(llmOutboundPort.getModels(any())).thenReturn(Result.success(listOf("model-1")))
 
         val result = serviceImpl.getModels()
 

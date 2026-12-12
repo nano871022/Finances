@@ -20,6 +20,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -41,19 +42,31 @@ import co.com.japl.ui.components.FieldViewCards
 import co.com.japl.ui.components.IconButton
 import co.com.japl.ui.components.LoadingProgress
 import co.com.japl.ui.components.MoreOptionsDialog
-import co.com.japl.ui.components.OnResumeEffect
+import co.com.japl.ui.components.EmailConsentDialog
 import co.com.japl.ui.enums.IMoreOptions
 import co.com.japl.ui.theme.MaterialThemeComposeUI
 import co.com.japl.ui.theme.values.Dimensions
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun EmailList(viewModel: EmailListCreditCardViewModel){
     val load = remember { viewModel.load}
     val context = LocalContext.current
-    val hasGmailPermission = remember { viewModel.hasGmailPermission(context) }
+    val hasGmailPermission = viewModel.hasGmailPermission
 
-    if (!hasGmailPermission) {
+    val consentLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        viewModel.onConsentResult(result.resultCode)?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    if (!hasGmailPermission.value) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -68,26 +81,40 @@ fun EmailList(viewModel: EmailListCreditCardViewModel){
                 modifier = Modifier.padding(bottom = 16.dp),
                 color = MaterialTheme.colorScheme.onBackground
             )
-            Button(onClick = {
-                viewModel.navigateToLogin()
-            }) {
+            Button(onClick = { viewModel.navigateToLogin() }) {
                 Text(text = stringResource(id = R.string.go_to_login_button))
             }
         }
     } else {
-    OnResumeEffect {
-        viewModel.execution()
-    }
-
-    LoadingProgress(
-        message = R.string.loading_data,
-        showProgress = load,
-        validateData = { true },
-        messageNoData = R.string.no_data
+        LoadingProgress(
+            message = R.string.loading_data,
+            showProgress = load,
+            validateData = { true },
+            messageNoData = R.string.no_data
         ) {
             BodyMain(viewModel)
         }
     }
+
+    LaunchedEffect(Unit) { viewModel.validateAccess() }
+
+    EmailConsentDialog(
+        visible = viewModel.consentRequired.value,
+        title = stringResource(R.string.email_consent_title),
+        message = stringResource(R.string.email_consent_message),
+        confirmText = stringResource(R.string.email_consent_confirm),
+        dismissText = stringResource(R.string.email_consent_dismiss),
+        onConfirm = {
+            val intent = viewModel.consentIntent.value
+            if (intent == null) {
+                Toast.makeText(context, R.string.email_consent_unavailable, Toast.LENGTH_LONG).show()
+                viewModel.dismissConsent()
+            } else {
+                consentLauncher.launch(intent)
+            }
+        },
+        onDismiss = { viewModel.dismissConsent() }
+    )
 }
 
 @Composable
@@ -100,9 +127,7 @@ private fun BodyMain(viewModel: EmailListCreditCardViewModel){
                     contentDescription = stringResource(R.string.create))
             }
         }
-    ) {
-        Banks(viewModel,Modifier.padding(it))
-    }
+    ) { Banks(viewModel,Modifier.padding(it)) }
 }
 
 
@@ -115,8 +140,7 @@ private fun Banks(viewModel: EmailListCreditCardViewModel,modifier:Modifier){
 
     Carousel(
         size=list.size
-    ){
-        val list2 = list.entries.elementAt(it)
+    ){ val list2 = list.entries.elementAt(it)
 
         Column (modifier=Modifier.fillMaxWidth().padding(Dimensions.PADDING_TOP)) {
             FieldView(
@@ -141,12 +165,7 @@ private fun Banks(viewModel: EmailListCreditCardViewModel,modifier:Modifier){
     }
 
     if(deleteAlert.value){
-        AlertDelete(onClick = {
-            viewModel.delete(idRecord.value)
-            deleteAlert.value = false
-        }, onDismiss = {
-            deleteAlert.value = false
-        })
+        AlertDelete(onClick = { viewModel.delete(idRecord.value) }, onDismiss = { deleteAlert.value = false })
     }
 }
 
@@ -155,9 +174,7 @@ private fun EmailItem(dto: EmailCreditCardDTO,onClick:(IMoreOptions,Int)->Unit){
     val moreOptions = remember { mutableStateOf<Boolean>(false) }
     val id = dto.id
     val color = if(dto.active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surface
-    Card (
-        border=BorderStroke(1.dp,color),
-        modifier = Modifier.fillMaxWidth().padding(Dimensions.PADDING_SHORT)){
+    Card ( border=BorderStroke(1.dp,color), modifier = Modifier.fillMaxWidth().padding(Dimensions.PADDING_SHORT)){
         Column(modifier=Modifier.fillMaxWidth()) {
             Row(modifier = Modifier.fillMaxWidth().padding(Dimensions.PADDING_SHORT)) {
 
@@ -184,12 +201,9 @@ private fun EmailItem(dto: EmailCreditCardDTO,onClick:(IMoreOptions,Int)->Unit){
     }
     if(moreOptions.value){
         MoreOptions(enable=dto.active,
-            onClick = {
-            onClick(it,id)
-            moreOptions.value = false
-        }, onDismiss = {
-            moreOptions.value = false
-        })
+            onClick = { onClick(it,id) ; moreOptions.value = false },
+            onDismiss = { moreOptions.value = false }
+        )
     }
 }
 
@@ -198,12 +212,9 @@ private fun MoreOptions(enable:Boolean,onClick: (IMoreOptions)->Unit, onDismiss:
     MoreOptionsDialog(
         listOptions = MoreOptionsItemEmailListCC.entries.filter{
             (enable && it == MoreOptionsItemEmailListCC.DISABLED) ||
-            (enable.not() && it == MoreOptionsItemEmailListCC.ENABLED) ||
+            (!enable && it == MoreOptionsItemEmailListCC.ENABLED) ||
             (it != MoreOptionsItemEmailListCC.DISABLED && it != MoreOptionsItemEmailListCC.ENABLED)
-        },
-        onClick = {  onClick(it) },
-        onDismiss = onDismiss
-    )
+        }, onClick = { onClick(it) }, onDismiss = onDismiss)
 }
 
 @Composable
@@ -229,6 +240,8 @@ private fun EmailListPreview(){
 
 @Suppress("ViewModelConstructorInComposable")
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, showSystemUi = true)
 private fun getViewModel(): EmailListCreditCardViewModel {
    val vm =  EmailListCreditCardViewModel(svc = null, navController = null)
     vm.load.value = false

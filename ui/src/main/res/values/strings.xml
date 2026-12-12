@@ -3,4 +3,6 @@
     <string name="no_data">No data</string>
     <string name="advance_value_label">Advance Value</string>
     <string name="advance_commission_title">Advance Commission</string>
+    <string name="llm_pattern_dialog_title">Generating pattern with AI</string>
+    <string name="llm_pattern_dialog_message">Obtaining the pattern for the supplied records…</string>
 </resources>

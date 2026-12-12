@@ -3,6 +3,7 @@ package co.japl.android.finances.services.implement
 import android.util.Log
 import co.com.japl.finances.iports.dtos.EmailCreditCardDTO
 import co.com.japl.finances.iports.dtos.EmailValidationDTO
+import co.com.japl.finances.iports.exceptions.EmailConsentRequiredException
 import co.com.japl.finances.iports.inbounds.common.IEmailRead
 import co.com.japl.finances.iports.outbounds.IEmailCreditCardPattern
 import co.japl.finances.core.utils.DateUtils
@@ -39,4 +40,6 @@ class EmailCreditCardPatternImpl @Inject constructor(private val emailRead: IEma
     override fun isEmailAccessGranted(): Boolean {
         return emailRead.isEmailAccessGranted()
     }
-}
+
+    override fun checkEmailAccess(): Boolean = emailRead.checkEmailAccess()
+    }

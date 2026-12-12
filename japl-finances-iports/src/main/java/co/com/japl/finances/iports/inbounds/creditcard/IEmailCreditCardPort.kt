@@ -2,6 +2,7 @@ package co.com.japl.finances.iports.inbounds.creditcard
 
 import co.com.japl.finances.iports.dtos.EmailCreditCardDTO
 import co.com.japl.finances.iports.dtos.EmailValidationDTO
+import co.com.japl.finances.iports.exceptions.EmailConsentRequiredException
 
 interface IEmailCreditCardPort{
 
@@ -26,6 +27,9 @@ interface IEmailCreditCardPort{
     fun read(numDaysRead: Int)
 
     fun isEmailAccessGranted(): Boolean
+
+    /** Valida el acceso real; por defecto usa el hint local. */
+    fun checkEmailAccess(): Boolean = isEmailAccessGranted()
 
     fun hasActiveEmail(): Boolean
 }

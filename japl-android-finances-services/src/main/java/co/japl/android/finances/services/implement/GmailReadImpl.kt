@@ -2,6 +2,8 @@ package co.japl.android.finances.services.implement
 
 import android.content.Context
 import android.util.Log
+import co.com.japl.finances.iports.exceptions.EmailConsentRequiredException
+import com.google.android.gms.auth.UserRecoverableAuthException
 import co.com.japl.finances.iports.inbounds.common.IEmailRead
 import co.japl.android.finances.services.utils.DateUtils
 import com.google.android.gms.auth.api.signin.GoogleSignIn
@@ -22,12 +24,46 @@ class GmailReadImpl @Inject constructor(
 ) : IEmailRead {
 
     override fun isEmailAccessGranted(): Boolean {
+        /**
+         * Solo indica scopes locales; usar checkEmailAccess() para validar contra Gmail.
+         */
         val account = GoogleSignIn.getLastSignedInAccount(context)
         return account?.grantedScopes?.any { it.scopeUri.contains("gmail") } ?: false
     }
 
     private val jsonFactory = GsonFactory.getDefaultInstance()
     private val httpTransport = NetHttpTransport()
+
+    override fun checkEmailAccess(): Boolean {
+        val service = newGmailService() ?: return false
+        return try {
+            service.users().getProfile("me").execute()
+            true
+        } catch (e: UserRecoverableAuthIOException) {
+            throw EmailConsentRequiredException(e.intent, e.message)
+        } catch (e: UserRecoverableAuthException) {
+            throw EmailConsentRequiredException(e.intent, e.message)
+        } catch (e: IOException) {
+            Log.e(this.javaClass.name, "checkEmailAccess failed: ${e.message}", e)
+            false
+        } catch (e: Exception) {
+            Log.e(this.javaClass.name, "checkEmailAccess failed: ${e.message}", e)
+            false
+        }
+    }
+
+    private fun newGmailService(): Gmail? {
+        val account = GoogleSignIn.getLastSignedInAccount(context)
+        return if (account != null) {
+            val credential = GoogleAccountCredential.usingOAuth2(context, listOf(GmailScopes.GMAIL_READONLY))
+            credential.selectedAccount = account.account
+            Gmail.Builder(httpTransport, jsonFactory, credential)
+                .setApplicationName("Finanzas")
+                .build()
+        } else {
+            null
+        }
+    }
 
     override fun getEmails(sender: String, subject: String, numDaysRead: Int): List<Pair<String, LocalDateTime>> {
         val account = GoogleSignIn.getLastSignedInAccount(context) ?: return emptyList()
@@ -63,13 +99,14 @@ class GmailReadImpl @Inject constructor(
                 }
             }
         }catch(e: UserRecoverableAuthIOException){
-            Log.e(this.javaClass.name,"Error: ${e.message}")
-            throw e
+            throw EmailConsentRequiredException(e.intent, e.message)
+        }catch(e: UserRecoverableAuthException){
+            throw EmailConsentRequiredException(e.intent, e.message)
         }catch(e: IOException){
-            e.printStackTrace()
+            Log.e(this.javaClass.name,"getEmails failed: ${e.message}",e)
             emptyList()
-        }catch (e: Exception) {
-            e.printStackTrace()
+        }catch(e: Exception){
+            Log.e(this.javaClass.name,"getEmails failed: ${e.message}",e)
             emptyList()
         }
     }

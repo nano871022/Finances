@@ -68,7 +68,7 @@ dependencies {
 
     implementation("com.google.android.material:material:1.14.0")
     implementation("androidx.appcompat:appcompat:1.8.0")
-    implementation("androidx.navigation:navigation-ui-ktx:2.10.2")
+    implementation("androidx.navigation:navigation-ui-ktx:2.8.3")
 
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.compose.material:material-icons-core")

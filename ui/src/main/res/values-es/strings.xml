@@ -3,4 +3,6 @@
     <string name="no_data">No hay datos</string>
     <string name="advance_value_label">Valor de avance</string>
     <string name="advance_commission_title">Comisión Avance</string>
+    <string name="llm_pattern_dialog_title">Generando patrón con IA</string>
+    <string name="llm_pattern_dialog_message">Obteniendo el patrón para los registros suministrados…</string>
 </resources>

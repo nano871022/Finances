@@ -179,6 +179,17 @@ Messages:
     <string name="total_quote_next_end">Next Total</string>
     <string name="saved">Saved</string>
     <string name="email_read_process_completed">Email data loading process completed</string>
+    <string name="email_consent_title">Gmail authorization</string>
+    <string name="email_consent_message">To read your emails you need to authorize Gmail access. Do you want to continue?</string>
+    <string name="email_consent_confirm">Authorize</string>
+    <string name="email_consent_dismiss">Not now</string>
+    <string name="email_consent_granted">Authorization granted. Continuing.</string>
+    <string name="email_consent_denied">Gmail access was not authorized. The operation was cancelled.</string>
+    <string name="email_consent_unavailable">The authorization screen could not be opened. Go to Sign in to grant the permission.</string>
+    <string name="email_access_not_granted">No authorized Gmail account. Go to Sign in to grant the permission.</string>
+    <string name="email_read_process_error">The email could not be read. Please try again.</string>
+    <string name="email_samples_process_error">The sample emails could not be loaded. Please try again.</string>
+    <string name="email_validation_process_error">The pattern could not be validated against the emails. Please try again.</string>
     <string name="settings_credit_card_boughts">Purchases Settings</string>
     <string name="read_email">Read Email</string>
     <string name="simulator">Simulator</string>

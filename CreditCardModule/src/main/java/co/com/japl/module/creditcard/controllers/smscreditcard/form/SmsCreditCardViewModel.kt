@@ -39,6 +39,7 @@ class SmsCreditCardViewModel @AssistedInject constructor(@Assisted private val c
 
     val  load = mutableStateOf(true)
     val aiFaile = mutableStateOf<Boolean>(false)
+    val aiProcessing = mutableStateOf(false)
 
     private var creditCardLists = mutableListOf<CreditCardDTO>()
    private var smsCreditCard:SMSCreditCard? = null
@@ -87,19 +88,26 @@ class SmsCreditCardViewModel @AssistedInject constructor(@Assisted private val c
         val selectedSms = smsSamples.filter { it.second }.map { it.first }
         if (selectedSms.isNotEmpty()) {
             viewModelScope.launch {
-                load.value = true
+                aiProcessing.value = true
                 val prompt = navController?.context?.getString(R.string.promt_sms_expreg, selectedSms.joinToString("\n"))?:""
-                withContext(Dispatchers.IO) {
-                    llmService?.getAiResponse(prompt, selectedLLMModel.value?.second)
-                }?.onSuccess { response ->
-                    pattern.value = response.trim().removeSurrounding("`").removePrefix("regex").trim()
-                    load.value = false
-                    showSmsDialog.value = false
-                    navController?.let { Toast.makeText(it.context, R.string.ai_response, Toast.LENGTH_SHORT).show() }
-                }?.onFailure {
-                    Log.e("SmsCreditCardViewModel", "Error: ${it.message}")
-                    aiFaile.value=true
-                    load.value = false
+                val service = llmService
+                if (service != null) {
+                    withContext(Dispatchers.IO) {
+                        service.getAiResponse(prompt, selectedLLMModel.value?.second)
+                    }.onSuccess { response ->
+                        pattern.value = response.trim().removeSurrounding("`").removePrefix("regex").trim()
+                        aiProcessing.value = false
+                        showSmsDialog.value = false
+                        navController?.let { Toast.makeText(it.context, R.string.ai_response, Toast.LENGTH_SHORT).show() }
+                    }.onFailure {
+                        Log.e("SmsCreditCardViewModel", "Error: ${it.message}")
+                        aiFaile.value = true
+                        aiProcessing.value = false
+                        showSmsDialog.value = false
+                    }
+                } else {
+                    aiFaile.value = true
+                    aiProcessing.value = false
                     showSmsDialog.value = false
                 }
             }
@@ -241,7 +249,7 @@ class SmsCreditCardViewModel @AssistedInject constructor(@Assisted private val c
             creditCardLists.clear()
             withContext(Dispatchers.IO) {
                 it.getAll()
-            }?.takeIf { it.isNotEmpty() }?.forEach {
+            }.takeIf { it.isNotEmpty() }?.forEach {
                 creditCardLists.add(it)
                 creditCardList.add(Pair(it.id,it.name))
             }

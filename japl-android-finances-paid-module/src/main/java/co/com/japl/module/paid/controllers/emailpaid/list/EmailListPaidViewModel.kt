@@ -1,12 +1,18 @@
 ﻿package co.com.japl.module.paid.controllers.emailpaid.list
 
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.util.Log
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
 import co.com.japl.finances.iports.dtos.EmailPaidDTO
+import co.com.japl.finances.iports.exceptions.EmailConsentRequiredException
 import co.com.japl.finances.iports.inbounds.paid.IEmailPaidPort
+import co.com.japl.module.paid.R
 import co.com.japl.module.paid.navigations.EmailPaid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -21,8 +27,43 @@ class EmailListPaidViewModel(
 
     fun getNavController(): NavController? = navController
 
-    fun hasGmailPermission(context: android.content.Context): Boolean {
-        return svc?.isEmailAccessGranted() ?: false
+    val hasGmailPermission = mutableStateOf(svc?.isEmailAccessGranted() ?: false)
+    val consentRequired = mutableStateOf(false)
+    val consentIntent = mutableStateOf<Intent?>(null)
+
+    fun validateAccess() {
+        viewModelScope.launch {
+            try {
+                val granted = withContext(Dispatchers.IO) {
+                    svc?.checkEmailAccess() ?: false
+                }
+                hasGmailPermission.value = granted
+                if (granted) consentRequired.value = false
+            } catch (e: EmailConsentRequiredException) {
+                consentIntent.value = e.consentIntent
+                consentRequired.value = true
+                hasGmailPermission.value = false
+            } catch (e: Exception) {
+                Log.e(javaClass.simpleName, "No se pudo validar Gmail: ${e.message}", e)
+                hasGmailPermission.value = false
+            }
+        }
+    }
+
+    fun onConsentResult(resultCode: Int): Int? {
+        consentRequired.value = false
+        consentIntent.value = null
+        return if (resultCode == Activity.RESULT_OK) {
+            validateAccess()
+            R.string.email_consent_granted
+        } else {
+            R.string.email_consent_denied
+        }
+    }
+
+    fun dismissConsent() {
+        consentRequired.value = false
+        consentIntent.value = null
     }
 
     fun navigateToLogin() {
@@ -87,5 +128,3 @@ class EmailListPaidViewModel(
         }
     }
 }
-
-

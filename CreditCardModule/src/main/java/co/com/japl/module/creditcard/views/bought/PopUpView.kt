@@ -2,6 +2,9 @@ package co.com.japl.module.creditcard.views.bought
 
 import android.annotation.SuppressLint
 import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -36,6 +39,7 @@ import co.com.japl.ui.theme.MaterialThemeComposeUI
 import co.com.japl.ui.theme.values.Dimensions
 import co.com.japl.ui.Prefs
 import co.com.japl.ui.components.FieldText
+import co.com.japl.ui.components.EmailConsentDialog
 import co.com.japl.ui.components.FloatButton
 import co.com.japl.ui.components.Popup
 import co.com.japl.ui.utils.NumbersUtil
@@ -216,6 +220,14 @@ fun PopupSetting(viewModel: SettingsViewModel,state: MutableState<Boolean>) {
     val hasActiveSms = remember { viewModel.hasActiveSms() }
     val hasActiveEmail = remember { viewModel.hasActiveEmail() }
 
+    val consentLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        viewModel.onConsentResult(result.resultCode)?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        }
+    }
+
     Popup(title = R.string.settings_credit_card_boughts, state = state) {
         Scaffold(
             floatingActionButton = {
@@ -223,7 +235,6 @@ fun PopupSetting(viewModel: SettingsViewModel,state: MutableState<Boolean>) {
                     if (hasActiveEmail) {
                         FloatButton(imageVector = Icons.Rounded.ForwardToInbox, descriptionIcon = R.string.read_email) {
                             viewModel.readEmail(context)
-                            state.value = false
                         }
                     }
                     FloatButton(imageVector = Icons.Rounded.Save, descriptionIcon = R.string.save) {
@@ -278,6 +289,24 @@ fun PopupSetting(viewModel: SettingsViewModel,state: MutableState<Boolean>) {
             }
         }
     }
+
+    EmailConsentDialog(
+        visible = viewModel.consentRequired.value,
+        title = stringResource(R.string.email_consent_title),
+        message = stringResource(R.string.email_consent_message),
+        confirmText = stringResource(R.string.email_consent_confirm),
+        dismissText = stringResource(R.string.email_consent_dismiss),
+        onConfirm = {
+            val intent = viewModel.consentIntent.value
+            if (intent == null) {
+                Toast.makeText(context, R.string.email_consent_unavailable, Toast.LENGTH_LONG).show()
+                viewModel.dismissConsent()
+            } else {
+                consentLauncher.launch(intent)
+            }
+        },
+        onDismiss = { viewModel.dismissConsent() }
+    )
 }
 
 @Suppress("ViewModelConstructorInComposable")

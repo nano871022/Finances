@@ -9,6 +9,7 @@ import androidx.annotation.RequiresApi
 import androidx.compose.ui.platform.ComposeView
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
+import co.com.japl.finances.iports.inbounds.common.ILLMService
 import co.com.japl.finances.iports.inbounds.inputs.IAccountPort
 import co.com.japl.finances.iports.inbounds.paid.ISMSPaidPort
 import co.com.japl.module.paid.controllers.sms.form.SmsViewModel
@@ -23,6 +24,7 @@ import javax.inject.Inject
 class SmsFragment : Fragment() {
     @Inject lateinit var smsSvc: ISMSPaidPort
     @Inject lateinit var accountSvc: IAccountPort
+    @Inject lateinit var llmService: ILLMService
     @Inject lateinit var prefs: Prefs
 
     @Suppress("ViewModelConstructorInComposable")
@@ -38,6 +40,7 @@ class SmsFragment : Fragment() {
             svc = smsSvc,
             accountSvc = accountSvc,
             navController = findNavController(),
+            llmService = llmService,
             prefs = prefs
         )
         return ComposeView(requireContext()).apply {
