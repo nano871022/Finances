@@ -76,14 +76,19 @@ class EmailListPaidViewModel(
     fun reload() {
         load.value = true
         viewModelScope.launch {
-            val items = withContext(Dispatchers.IO) {
-                svc?.getAll()
+            try {
+                val items = withContext(Dispatchers.IO) {
+                    svc?.getAll()
+                }
+                if (items != null) {
+                    list.clear()
+                    list.addAll(items)
+                }
+            } catch (e: Exception) {
+                Log.e(javaClass.simpleName, "No se pudo cargar la lista de correos: ${e.message}", e)
+            } finally {
+                load.value = false
             }
-            if (items != null) {
-                list.clear()
-                list.addAll(items)
-            }
-            load.value = false
         }
     }
 

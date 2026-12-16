@@ -3,11 +3,11 @@ package co.com.japl.module.creditcard.controllers.emailcreditcard.list
 import android.app.Activity
 import android.content.Intent
 import android.util.Log
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import co.com.japl.finances.iports.dtos.EmailCreditCardDTO
 import co.com.japl.finances.iports.exceptions.EmailConsentRequiredException
 import co.com.japl.finances.iports.inbounds.creditcard.IEmailCreditCardPort
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -63,7 +63,7 @@ class EmailListCreditCardViewModel(val svc: IEmailCreditCardPort?, val navContro
     fun navigateToLogin() {
         navController?.let { co.com.japl.module.creditcard.navigations.LoginNavigation.navigateToLogin(it) }
     }
-    val list = mutableListOf<EmailCreditCardDTO>()
+    val list = mutableStateListOf<EmailCreditCardDTO>()
 
     fun create(){
         navController?.let{
@@ -77,54 +77,51 @@ class EmailListCreditCardViewModel(val svc: IEmailCreditCardPort?, val navContro
         }
     }
 
-    fun activate(id:Int,active:Boolean){
+    private fun runAction(actionDescription: String, action: suspend () -> Boolean) {
         viewModelScope.launch {
             runCatching {
-                withContext(Dispatchers.IO) {
-                    svc?.activate(id, active) ?: false
-                }
-            }.onFailure { e -> }.onSuccess { resp ->
-                if (resp) { load.value = true }
+                withContext(Dispatchers.IO) { action() }
+            }.onFailure { e ->
+                Log.e(javaClass.simpleName, "No se pudo $actionDescription: ${e.message}", e)
+            }.onSuccess { resp ->
+                if (resp) reload()
             }
         }
     }
 
-    fun delete(id:Int){
-        viewModelScope.launch {
-            runCatching {
-                withContext(Dispatchers.IO) {
-                    svc?.delete(id) ?: false
-                }
-            }.onFailure { e -> }.onSuccess { resp ->
-                if (resp) { load.value = true }
-            }
+    fun activate(id: Int, active: Boolean) {
+        runAction("activar el registro") {
+            svc?.activate(id, active) ?: false
         }
     }
 
-    fun clone(id:Int){
-        viewModelScope.launch {
-            runCatching {
-                withContext(Dispatchers.IO) {
-                    svc?.clone(id) ?: false
-                }
-            }.onFailure { e -> }.onSuccess { resp ->
-                if (resp) { load.value = true }
-            }
+    fun delete(id: Int) {
+        runAction("eliminar el registro") {
+            svc?.delete(id) ?: false
         }
     }
 
+    fun clone(id: Int) {
+        runAction("clonar el registro") {
+            svc?.clone(id) ?: false
+        }
+    }
 
-    fun execution()=viewModelScope.launch{
-        svc?.let{
-            withContext(Dispatchers.IO){
-                it.getAll()
-            }.let{
+    fun reload() {
+        load.value = true
+        viewModelScope.launch {
+            try {
+                val items = withContext(Dispatchers.IO) {
+                    svc?.getAll().orEmpty()
+                }
                 list.clear()
-                list.addAll(it)
-                Log.d(javaClass.simpleName,"${it.size}")
+                list.addAll(items)
+            } catch (e: Exception) {
+                Log.e(javaClass.simpleName, "No se pudo cargar la lista de correos: ${e.message}", e)
+            } finally {
+                load.value = false
             }
         }
-        load.value = false
     }
 
 }
