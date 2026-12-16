@@ -51,6 +51,7 @@ import co.com.japl.ui.components.FieldViewCards
 import co.com.japl.ui.components.FloatButton
 import co.com.japl.ui.components.LoadingProgress
 import co.com.japl.ui.components.MoreOptionsDialog
+import co.com.japl.ui.components.OnResumeEffect
 import co.com.japl.ui.enums.IMoreOptions
 import co.com.japl.ui.theme.MaterialThemeComposeUI
 import co.com.japl.ui.theme.values.Dimensions
@@ -90,6 +91,9 @@ fun EmailListPaid(viewModel: EmailListPaidViewModel) {
             }
         }
     } else {
+        OnResumeEffect {
+            viewModel.reload()
+        }
         LoadingProgress(
             message = R.string.loading_data,
             showProgress = viewModel.load

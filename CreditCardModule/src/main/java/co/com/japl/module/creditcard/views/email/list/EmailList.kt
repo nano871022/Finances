@@ -42,6 +42,7 @@ import co.com.japl.ui.components.FieldViewCards
 import co.com.japl.ui.components.IconButton
 import co.com.japl.ui.components.LoadingProgress
 import co.com.japl.ui.components.MoreOptionsDialog
+import co.com.japl.ui.components.OnResumeEffect
 import co.com.japl.ui.components.EmailConsentDialog
 import co.com.japl.ui.enums.IMoreOptions
 import co.com.japl.ui.theme.MaterialThemeComposeUI
@@ -86,6 +87,9 @@ fun EmailList(viewModel: EmailListCreditCardViewModel){
             }
         }
     } else {
+        OnResumeEffect {
+            viewModel.reload()
+        }
         LoadingProgress(
             message = R.string.loading_data,
             showProgress = load,

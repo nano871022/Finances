@@ -76,6 +76,17 @@ class EmailListPaidViewModelTest {
     }
 
     @Test
+    fun when_reloadThrows_thenLoadIsTurnedOff() {
+        val fake = FakeEmailPaidPort(mutableListOf(dto(1)), failOnGetAll = true)
+        val viewModel = EmailListPaidViewModel(fake, null)
+
+        viewModel.reload()
+
+        waitUntil { !viewModel.load.value }
+        assertFalse(viewModel.load.value)
+    }
+
+    @Test
     fun when_validateAccessRequiresConsent_thenConsentStateIsExposed() {
         val fake = FakeEmailPaidPort(mutableListOf(), EmailConsentRequiredException(null))
         val viewModel = EmailListPaidViewModel(fake, null)
@@ -109,7 +120,8 @@ class EmailListPaidViewModelTest {
 
     private class FakeEmailPaidPort(
         private val store: MutableList<EmailPaidDTO>,
-        private val consentException: EmailConsentRequiredException? = null
+        private val consentException: EmailConsentRequiredException? = null,
+        private val failOnGetAll: Boolean = false
     ) : IEmailPaidPort {
 
         var getAllCalls = 0
@@ -128,6 +140,7 @@ class EmailListPaidViewModelTest {
         override fun getAll(): List<EmailPaidDTO> {
             getAllCalls++
             gate?.await(5, java.util.concurrent.TimeUnit.SECONDS)
+            if (failOnGetAll) throw IllegalStateException("boom")
             return store.toList()
         }
 
