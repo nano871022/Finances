@@ -7,6 +7,7 @@ import co.com.japl.ui.testutil.FakeCreditCardPort
 import co.com.japl.ui.testutil.FakeSMSCreditCardPort
 import co.com.japl.ui.testutil.MainDispatcherRule
 import co.com.japl.ui.testutil.waitUntil
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -24,9 +25,8 @@ class SmsCreditCardIntegrationTest {
     fun when_executeWithSmsAndCards_thenListsAllSms() {
         val viewModel = viewModel(FakeSMSCreditCardPort(mutableListOf(sms(1), sms(2))))
 
-        viewModel.execute()
+        runBlocking { viewModel.execute().join() }
 
-        waitUntil { viewModel.flatSms().size == 2 }
         assertEquals(setOf(1, 2), viewModel.flatSms().map { it.id }.toSet())
     }
 
@@ -34,9 +34,8 @@ class SmsCreditCardIntegrationTest {
     fun when_executeWithSmsAndCards_thenLoadingStops() {
         val viewModel = viewModel(FakeSMSCreditCardPort(mutableListOf(sms(1))))
 
-        viewModel.execute()
+        runBlocking { viewModel.execute().join() }
 
-        waitUntil { !viewModel.load.value }
         assertFalse(viewModel.load.value)
     }
 
@@ -44,9 +43,8 @@ class SmsCreditCardIntegrationTest {
     fun when_executeWithNullService_thenLoadingStops() {
         val viewModel = SmsCreditCardViewModel(null, creditCardPort(), null)
 
-        viewModel.execute()
+        runBlocking { viewModel.execute().join() }
 
-        waitUntil { !viewModel.load.value }
         assertFalse(viewModel.load.value)
     }
 
@@ -54,9 +52,8 @@ class SmsCreditCardIntegrationTest {
     fun when_executeWithNullService_thenListIsEmpty() {
         val viewModel = SmsCreditCardViewModel(null, creditCardPort(), null)
 
-        viewModel.execute()
+        runBlocking { viewModel.execute().join() }
 
-        waitUntil { !viewModel.load.value }
         assertTrue(viewModel.list.isEmpty())
     }
 
@@ -65,9 +62,8 @@ class SmsCreditCardIntegrationTest {
         val fake = FakeSMSCreditCardPort(mutableListOf(sms(1)), failOnGetAllByCode = true)
         val viewModel = viewModel(fake)
 
-        viewModel.execute()
+        runBlocking { viewModel.execute().join() }
 
-        waitUntil { !viewModel.load.value }
         assertFalse(viewModel.load.value)
     }
 
@@ -75,14 +71,14 @@ class SmsCreditCardIntegrationTest {
     fun when_deleteSucceeds_thenSmsIsRemovedAfterReload() {
         val fake = FakeSMSCreditCardPort(mutableListOf(sms(1), sms(2)))
         val viewModel = viewModel(fake)
-        viewModel.execute()
-        waitUntil { viewModel.flatSms().size == 2 }
+        runBlocking { viewModel.execute().join() }
+        assertEquals(2, viewModel.flatSms().size)
 
         viewModel.delete(1)
         waitUntil { fake.getById(1) == null }
-        viewModel.execute()
+        waitUntil { viewModel.load.value }
+        runBlocking { viewModel.execute().join() }
 
-        waitUntil { viewModel.flatSms().size == 1 }
         assertEquals(listOf(2), viewModel.flatSms().map { it.id })
     }
 
@@ -90,10 +86,11 @@ class SmsCreditCardIntegrationTest {
     fun when_enabled_thenSmsBecomesActiveInPort() {
         val fake = FakeSMSCreditCardPort(mutableListOf(sms(1, active = false)))
         val viewModel = viewModel(fake)
+        viewModel.load.value = false
 
         viewModel.enabled(1)
 
-        waitUntil { fake.getById(1)?.active == true }
+        waitUntil { viewModel.load.value }
         assertTrue(fake.getById(1)!!.active)
     }
 
@@ -101,10 +98,11 @@ class SmsCreditCardIntegrationTest {
     fun when_disabled_thenSmsBecomesInactiveInPort() {
         val fake = FakeSMSCreditCardPort(mutableListOf(sms(1, active = true)))
         val viewModel = viewModel(fake)
+        viewModel.load.value = false
 
         viewModel.disabled(1)
 
-        waitUntil { fake.getById(1)?.active == false }
+        waitUntil { viewModel.load.value }
         assertFalse(fake.getById(1)!!.active)
     }
 
@@ -112,10 +110,11 @@ class SmsCreditCardIntegrationTest {
     fun when_duplicateSucceeds_thenSmsIsCopiedInPort() {
         val fake = FakeSMSCreditCardPort(mutableListOf(sms(1)))
         val viewModel = viewModel(fake)
+        viewModel.load.value = false
 
         viewModel.duplicate(1)
 
-        waitUntil { fake.getAll().size == 2 }
+        waitUntil { viewModel.load.value }
         assertEquals(2, fake.getAll().size)
     }
 
