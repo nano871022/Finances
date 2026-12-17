@@ -83,6 +83,49 @@ class MonthlyCostsImplTest {
         assertEquals(BalanceColorDTO.GREEN, totals?.color)
     }
 
+    @Test
+    fun testWhenFutureMonthIsSelectedThenCreditsAreLoadedFromCreditImplAdapter() {
+        val futureYearMonth = YearMonth.now().plusMonths(4)
+        val creditBoughtDate = LocalDate.now().minusMonths(1)
+        val expectedCredit = credit(
+            id = 5,
+            value = 450_000.0,
+            day = 12
+        ).apply {
+            name = "Crédito Libre Inversión"
+            date = creditBoughtDate
+            periods = 36
+        }
+
+        val fakeCreditUseCase = object : co.japl.finances.core.usercases.interfaces.credit.ICredit {
+            override fun getAllEnable(period: YearMonth): List<CreditDTO> {
+                return if (period == futureYearMonth) listOf(expectedCredit) else emptyList()
+            }
+            override fun delete(id: Int): Boolean = false
+            override fun getCreditsEnables(period: YearMonth): List<co.com.japl.finances.iports.dtos.RecapCreditDTO> = emptyList()
+            override fun save(credit: CreditDTO): Int = 0
+            override fun calculateQuoteCredit(value: BigDecimal, rate: Double, kindRate: KindOfTaxEnum, month: Int): BigDecimal = BigDecimal.ZERO
+            override fun findCreditById(id: Int): CreditDTO? = null
+        }
+
+        val creditAdapter = co.japl.finances.core.adapters.inbound.implement.credit.CreditImpl(fakeCreditUseCase)
+        val impl = MonthlyCostsImpl(
+            inputSvc = mockInputPort(emptyMap()),
+            accountSvc = mockAccountPort(emptyList()),
+            paidSvc = mockPaidPort(emptyMap()),
+            creditSvc = creditAdapter,
+            creditCardSvc = mockCreditCardPort(emptyList())
+        )
+
+        val result = impl.getMonthlyCosts(futureYearMonth)
+        val creditLine = result.summary?.credits?.single()
+
+        assertNotNull(result.summary)
+        assertEquals("Crédito Libre Inversión", creditLine?.name)
+        assertEquals(450_000.0, creditLine?.value ?: 0.0, DELTA)
+        assertEquals(futureYearMonth.atDay(expectedCredit.date.dayOfMonth), creditLine?.paymentDate)
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private fun createImpl(

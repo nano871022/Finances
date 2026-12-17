@@ -9,9 +9,6 @@ import javax.inject.Inject
 
 class CreditImpl @Inject constructor(private val creditSvc:ICredit):ICreditPort {
     override fun getCreditEnable(period: YearMonth): List<CreditDTO> {
-        if(period > YearMonth.now()){
-            return emptyList()
-        }
         return creditSvc.getAllEnable(period)
     }
 
@@ -23,9 +20,6 @@ class CreditImpl @Inject constructor(private val creditSvc:ICredit):ICreditPort 
     }
 
     override fun getCreditsEnables(period:YearMonth): List<RecapCreditDTO> {
-        if(period > YearMonth.now()){
-            return emptyList()
-        }
         return creditSvc.getCreditsEnables(period)
     }
 

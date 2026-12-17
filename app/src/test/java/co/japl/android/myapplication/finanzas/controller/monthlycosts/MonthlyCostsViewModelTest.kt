@@ -26,6 +26,7 @@ import co.japl.finances.core.usercases.implement.monthlycosts.MonthlyCostsImpl
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.lang.reflect.Proxy
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
@@ -205,6 +206,51 @@ class MonthlyCostsViewModelTest {
 
         assertEquals(1, state.summary?.credits?.size)
         assertEquals(LocalDate.of(2026, 11, 15), state.summary?.credits?.single()?.paymentDate)
+    }
+
+    @Test
+    fun `when_selected_month_is_in_future_then_active_credits_are_included_in_monthly_costs`() {
+        val futureYearMonth = YearMonth.now().plusMonths(6)
+        val creditBoughtDate = LocalDate.now().minusMonths(2)
+        val futureCredit = CreditDTO(
+            id = 1,
+            name = "Crédito Vehículo",
+            date = creditBoughtDate,
+            tax = 1.2,
+            periods = 24,
+            value = BigDecimal.valueOf(15_000_000.0),
+            quoteValue = BigDecimal.valueOf(500_000.0),
+            kindOf = KindPaymentsEnums.MONTHLY,
+            kindOfTax = KindOfTaxEnum.MONTHLY_EFFECTIVE
+        )
+
+        val fakeCreditUseCase = object : co.japl.finances.core.usercases.interfaces.credit.ICredit {
+            override fun getAllEnable(period: YearMonth): List<CreditDTO> {
+                return if (period == futureYearMonth) listOf(futureCredit) else emptyList()
+            }
+            override fun delete(id: Int): Boolean = false
+            override fun getCreditsEnables(period: YearMonth): List<RecapCreditDTO> = emptyList()
+            override fun save(credit: CreditDTO): Int = 0
+            override fun calculateQuoteCredit(value: BigDecimal, rate: Double, kindRate: KindOfTaxEnum, month: Int): BigDecimal = BigDecimal.ZERO
+            override fun findCreditById(id: Int): CreditDTO? = null
+        }
+
+        val creditAdapter = co.japl.finances.core.adapters.inbound.implement.credit.CreditImpl(fakeCreditUseCase)
+        val monthlyCostsUseCase = MonthlyCostsImpl(
+            inputSvc = FakeInputPort(emptyMap()),
+            accountSvc = FakeAccountPort(emptyList()),
+            paidSvc = FakePaidPort(emptyMap()),
+            creditSvc = creditAdapter,
+            creditCardSvc = FakeCreditCardPort(emptyList())
+        )
+        val port = MonthlyCostsPortImpl(monthlyCostsUseCase)
+        val viewModel = MonthlyCostsViewModel(port, testPrefs())
+
+        val state = loadedState(viewModel, yearMonth = futureYearMonth)
+
+        assertEquals(1, state.summary?.credits?.size)
+        assertEquals("Crédito Vehículo", state.summary?.credits?.single()?.name)
+        assertEquals(500_000.0, state.summary?.credits?.single()?.value ?: 0.0, DELTA)
     }
 
     // ------------------------------------------------------------------- cards
