@@ -1,0 +1,163 @@
+name: Integration Tests
+
+on:
+  workflow_call:
+    outputs:
+      error_log:
+        description: "Integration test error log"
+        value: ${{ jobs.integration-test.outputs.error_log }}
+
+jobs:
+  integration-test:
+    name: Run Integration Tests per module
+    runs-on: ubuntu-latest
+    outputs:
+      error_log: ${{ steps.error_log.outputs.log_content }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Environment
+        uses: ./.github/actions/setup
+
+      - name: Integration tests - :credit
+        id: credit
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ./gradlew :credit:testDebugUnitTest --tests '*IntegrationTest' --no-daemon --no-parallel --stacktrace 2>&1 | tee "$RUNNER_TEMP/integration_credit.log"
+
+      - name: Integration tests - :CreditCardModule
+        id: creditcard
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ./gradlew :CreditCardModule:testDebugUnitTest --tests '*IntegrationTest' --no-daemon --no-parallel --stacktrace 2>&1 | tee "$RUNNER_TEMP/integration_CreditCardModule.log"
+
+      - name: Integration tests - :japl-android-finances-paid-module
+        id: paid
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ./gradlew :japl-android-finances-paid-module:testDebugUnitTest --tests '*IntegrationTest' --no-daemon --no-parallel --stacktrace 2>&1 | tee "$RUNNER_TEMP/integration_japl-android-finances-paid-module.log"
+
+      - name: Collect integration test results
+        id: run_tests
+        run: |
+          REPORT="$RUNNER_TEMP/integration_errors.md"
+          : > "$REPORT"
+          FAILED=""
+
+          check_module() {
+            local MODULE="$1"
+            local OUTCOME="$2"
+            local LOG="$3"
+            echo "## Module $MODULE" >> "$REPORT"
+            if [ "$OUTCOME" = "success" ]; then
+              echo "Status: OK" >> "$REPORT"
+              echo "" >> "$REPORT"
+            else
+              FAILED="$FAILED $MODULE"
+              echo "Status: FAILED" >> "$REPORT"
+              echo "" >> "$REPORT"
+              echo '```' >> "$REPORT"
+              if [ -f "$LOG" ]; then
+                tail -n 80 "$LOG" >> "$REPORT"
+              else
+                echo "No log found for $MODULE" >> "$REPORT"
+              fi
+              echo '```' >> "$REPORT"
+              echo "" >> "$REPORT"
+            fi
+          }
+
+          check_module ":credit" "${{ steps.credit.outcome }}" "$RUNNER_TEMP/integration_credit.log"
+          check_module ":CreditCardModule" "${{ steps.creditcard.outcome }}" "$RUNNER_TEMP/integration_CreditCardModule.log"
+          check_module ":japl-android-finances-paid-module" "${{ steps.paid.outcome }}" "$RUNNER_TEMP/integration_japl-android-finances-paid-module.log"
+
+          if [ -n "$FAILED" ]; then
+            echo "" >> "$REPORT"
+            echo "Modules with integration test failures:${FAILED}" >> "$REPORT"
+            echo "has_errors=true" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          echo "has_errors=false" >> "$GITHUB_OUTPUT"
+
+      - name: Read Error Log
+        if: failure()
+        id: error_log
+        run: |
+          REPORT="$RUNNER_TEMP/integration_errors.md"
+          if [ -f "$REPORT" ]; then
+            ERROR_CONTENT=$(cat "$REPORT")
+          else
+            ERROR_CONTENT="No integration test report found."
+          fi
+          {
+            echo "log_content<<EOF"
+            echo "$ERROR_CONTENT"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload Integration Test Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-reports
+          path: |
+            **/build/reports/tests/testDebugUnitTest/
+            **/build/test-results/testDebugUnitTest/*IntegrationTest*.xml
+          if-no-files-found: ignore
+
+  comment-request:
+    name: Comment integration test failures on PR
+    needs: [integration-test]
+    if: failure() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      contents: read
+    steps:
+      - name: Post comment on PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          ERROR_LOG: ${{ needs.integration-test.outputs.error_log }}
+        run: |
+          printf '%s\n' \
+            '### Integration test failure details' \
+            '' \
+            "**Workflow:** ${{ github.workflow }}" \
+            "**Run:** ${{ github.run_number }}" \
+            "**Commit:** ${{ github.sha }}" \
+            '' \
+            '#### Integration test errors (per module)' \
+            '' \
+            "${ERROR_LOG:-No integration test errors reported.}" > "$RUNNER_TEMP/integration-comment.md"
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/integration-comment.md"
+
+  issue-request:
+    name: Create issue for integration test failures on master
+    needs: [integration-test]
+    if: failure() && github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      contents: read
+    steps:
+      - name: Create GitHub issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ERROR_LOG: ${{ needs.integration-test.outputs.error_log }}
+        run: |
+          printf '%s\n' \
+            'Automated issue created by the CI pipeline (integration tests).' \
+            '' \
+            "**Workflow:** ${{ github.workflow }}" \
+            "**Run:** ${{ github.run_number }}" \
+            "**Commit:** ${{ github.sha }}" \
+            "**Ref:** ${{ github.ref }}" \
+            '' \
+            '### Integration test errors (per module)' \
+            '' \
+            "${ERROR_LOG:-No integration test errors reported.}" > "$RUNNER_TEMP/integration-issue.md"
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "[CI Alert] Integration tests failed on ${{ github.sha }}" --body-file "$RUNNER_TEMP/integration-issue.md" --label bug

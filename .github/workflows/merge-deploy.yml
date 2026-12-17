@@ -32,6 +32,13 @@ jobs:
   test:
     uses: ./.github/workflows/test.yml
 
+  integration-test:
+    uses: ./.github/workflows/integration-test.yml
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+
   comment-request:
     needs: [lint, test]
     if: failure() && github.event_name == 'pull_request'
@@ -67,7 +74,7 @@ jobs:
       error_log_test: ${{ needs.test.outputs.error_log }}
 
   build:
-    needs: [lint, test]
+    needs: [lint, test, integration-test]
     if: github.event_name != 'pull_request'
     uses: ./.github/workflows/build.yml
     with:
