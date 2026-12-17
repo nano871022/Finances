@@ -31,7 +31,7 @@ class InputListModelViewTest {
 
         assertTrue(viewModel.stateLoader.value)
         gate.countDown()
-        waitUntil { viewModel._items.size == 1 }
+        waitUntil { viewModel._items.size == 1 && !viewModel.stateLoader.value }
         assertFalse(viewModel.stateLoader.value)
     }
 

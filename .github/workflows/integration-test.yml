@@ -47,10 +47,48 @@ jobs:
           : > "$REPORT"
           FAILED=""
 
+          write_failed_tests() {
+            local MODULE_DIR="$1"
+            python3 - "$MODULE_DIR" >> "$REPORT" <<'PY'
+          import glob
+          import sys
+          import xml.etree.ElementTree as ET
+
+          module_dir = sys.argv[1]
+          files = sorted(glob.glob(f"{module_dir}/build/test-results/testDebugUnitTest/*.xml"))
+          found = False
+          for path in files:
+              try:
+                  root = ET.parse(path).getroot()
+              except ET.ParseError:
+                  continue
+              for testcase in root.iter("testcase"):
+                  node = testcase.find("failure")
+                  if node is None:
+                      node = testcase.find("error")
+                  if node is None:
+                      continue
+                  found = True
+                  print(f"#### `{testcase.get('classname')}#{testcase.get('name')}`")
+                  print()
+                  print("```")
+                  message = (node.get("message") or "").strip()
+                  if message:
+                      print(message)
+                  trace = (node.text or "").strip().splitlines()
+                  print("\n".join(trace[:30]))
+                  print("```")
+                  print()
+          if not found:
+              print("No *IntegrationTest* failure XML found for this module.")
+          PY
+          }
+
           check_module() {
             local MODULE="$1"
-            local OUTCOME="$2"
-            local LOG="$3"
+            local MODULE_DIR="$2"
+            local OUTCOME="$3"
+            local LOG="$4"
             echo "## Module $MODULE" >> "$REPORT"
             if [ "$OUTCOME" = "success" ]; then
               echo "Status: OK" >> "$REPORT"
@@ -59,9 +97,14 @@ jobs:
               FAILED="$FAILED $MODULE"
               echo "Status: FAILED" >> "$REPORT"
               echo "" >> "$REPORT"
+              echo "### Failing integration tests" >> "$REPORT"
+              echo "" >> "$REPORT"
+              write_failed_tests "$MODULE_DIR"
+              echo "### Gradle log tail" >> "$REPORT"
+              echo "" >> "$REPORT"
               echo '```' >> "$REPORT"
               if [ -f "$LOG" ]; then
-                tail -n 80 "$LOG" >> "$REPORT"
+                tail -n 40 "$LOG" >> "$REPORT"
               else
                 echo "No log found for $MODULE" >> "$REPORT"
               fi
@@ -70,9 +113,9 @@ jobs:
             fi
           }
 
-          check_module ":credit" "${{ steps.credit.outcome }}" "$RUNNER_TEMP/integration_credit.log"
-          check_module ":CreditCardModule" "${{ steps.creditcard.outcome }}" "$RUNNER_TEMP/integration_CreditCardModule.log"
-          check_module ":japl-android-finances-paid-module" "${{ steps.paid.outcome }}" "$RUNNER_TEMP/integration_japl-android-finances-paid-module.log"
+          check_module ":credit" "credit" "${{ steps.credit.outcome }}" "$RUNNER_TEMP/integration_credit.log"
+          check_module ":CreditCardModule" "CreditCardModule" "${{ steps.creditcard.outcome }}" "$RUNNER_TEMP/integration_CreditCardModule.log"
+          check_module ":japl-android-finances-paid-module" "japl-android-finances-paid-module" "${{ steps.paid.outcome }}" "$RUNNER_TEMP/integration_japl-android-finances-paid-module.log"
 
           if [ -n "$FAILED" ]; then
             echo "" >> "$REPORT"
