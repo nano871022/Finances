@@ -64,21 +64,26 @@ class CreditAmortizationViewModel @Inject constructor(
 
     suspend fun loadData(){
         _state.value = _state.value.copy(isLoading = true)
-        val credit = withContext(Dispatchers.IO) { creditSvc?.getCredit(creditCode) }
-        val additionalList = withContext(Dispatchers.IO) { additionalSvc?.getAdditional(creditCode) }
-        val gracePeriodList = withContext(Dispatchers.IO) { gracePeriodSvc?.get(creditCode) }
-        val amortizationTable = withContext(Dispatchers.IO) { amortizationSvc?.getAmortization(creditCode, KindAmortization.FIXED_QUOTE, false) }
-        val additional = additionalList?.sumOf { it.value }
-        val gracePeriods = gracePeriodList?.filter { it.create > lastDate || it.end < lastDate }?.takeIf { it.isNotEmpty() }?.sumOf{it.periods.toInt()}
-        val months = ChronoUnit.MONTHS.between(credit?.date, lastDate)
-        _state.value = _state.value.copy(
-            credit = credit,
-            additional = additional,
-            gracePeriod = gracePeriods?.toShort(),
-            quotesPaid = months.toInt(),
-            amortization = amortizationTable,
-            isLoading = false
-        )
+        try {
+            val credit = withContext(Dispatchers.IO) { creditSvc?.getCredit(creditCode) }
+            val additionalList = withContext(Dispatchers.IO) { additionalSvc?.getAdditional(creditCode) }
+            val gracePeriodList = withContext(Dispatchers.IO) { gracePeriodSvc?.get(creditCode) }
+            val amortizationTable = withContext(Dispatchers.IO) { amortizationSvc?.getAmortization(creditCode, KindAmortization.FIXED_QUOTE, false) }
+            val additional = additionalList?.sumOf { it.value }
+            val gracePeriods = gracePeriodList?.filter { it.create > lastDate || it.end < lastDate }?.takeIf { it.isNotEmpty() }?.sumOf{it.periods.toInt()}
+            val months = ChronoUnit.MONTHS.between(credit?.date, lastDate)
+            _state.value = _state.value.copy(
+                credit = credit,
+                additional = additional,
+                gracePeriod = gracePeriods?.toShort(),
+                quotesPaid = months.toInt(),
+                amortization = amortizationTable,
+            )
+        } catch (e: Exception) {
+            android.util.Log.e(javaClass.simpleName, "load credit amortization failed", e)
+        } finally {
+            _state.value = _state.value.copy(isLoading = false)
+        }
     }
 
 }

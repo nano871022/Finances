@@ -95,24 +95,29 @@ class SmsViewModel(private val svc: ISMSPaidPort?, private val accountSvc: IAcco
     }
 
     fun execute() = viewModelScope.launch {
-        svc?.let {
-            accountSvc?.let { accSvc ->
-                val accounts = withContext(Dispatchers.IO) { accSvc.getAll() }
-                if (accounts.isNotEmpty()) {
-                    val grouped = accounts.mapNotNull { dto ->
-                        val items = withContext(Dispatchers.IO) { svc.getAllByCodeAccount(dto.id) }
-                        if (items.isNotEmpty()) {
-                            items.map { it.copy(nameAccount = dto.name) }
-                        } else null
-                    }.flatten().groupBy { it.codeAccount }.map { mapOf(it.key to it.value) }
+        try {
+            svc?.let {
+                accountSvc?.let { accSvc ->
+                    val accounts = withContext(Dispatchers.IO) { accSvc.getAll() }
+                    if (accounts.isNotEmpty()) {
+                        val grouped = accounts.mapNotNull { dto ->
+                            val items = withContext(Dispatchers.IO) { svc.getAllByCodeAccount(dto.id) }
+                            if (items.isNotEmpty()) {
+                                items.map { it.copy(nameAccount = dto.name) }
+                            } else null
+                        }.flatten().groupBy { it.codeAccount }.map { mapOf(it.key to it.value) }
 
-                    list.clear()
-                    list.addAll(grouped)
-                } else {
-                    list.clear()
+                        list.clear()
+                        list.addAll(grouped)
+                    } else {
+                        list.clear()
+                    }
                 }
             }
+        } catch (e: Exception) {
+            android.util.Log.e(javaClass.simpleName, "No se pudo cargar la lista de sms: ${e.message}", e)
+        } finally {
+            load.value = false
         }
-        load.value = false
     }
 }

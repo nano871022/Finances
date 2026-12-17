@@ -36,6 +36,10 @@ android {
         enable = true
     }
 
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     kotlin {
         compilerOptions {
             jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
@@ -84,6 +88,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testFixturesApi("junit:junit:4.13.2")
     testFixturesApi("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
+    testFixturesApi(project(":japl-finances-iports"))
     testFixturesImplementation(platform("androidx.compose:compose-bom:2026.09.00"))
     testFixturesImplementation("androidx.compose.runtime:runtime")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")

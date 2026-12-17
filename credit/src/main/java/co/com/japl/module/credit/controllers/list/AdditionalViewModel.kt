@@ -75,9 +75,14 @@ class AdditionalViewModel @Inject constructor(
     }
 
     fun execute() = viewModelScope.launch {
-        withContext(Dispatchers.IO) {
-            additionalSvc?.getAdditional(code)
-        }?.forEach(list::add)
-        loading.value = false
+        try {
+            withContext(Dispatchers.IO) {
+                additionalSvc?.getAdditional(code)
+            }?.forEach(list::add)
+        } catch (e: Exception) {
+            android.util.Log.e(javaClass.simpleName, "load additional failed", e)
+        } finally {
+            loading.value = false
+        }
     }
 }

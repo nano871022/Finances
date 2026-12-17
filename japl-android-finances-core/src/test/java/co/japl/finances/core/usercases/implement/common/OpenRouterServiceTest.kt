@@ -1,16 +1,13 @@
 package co.japl.finances.core.usercases.implement.common
 
-import co.com.japl.finances.iports.dtos.LLMConfigDTO
-import co.com.japl.finances.iports.enums.LLMType
 import co.com.japl.finances.iports.outbounds.ILLMOutboundPort
-import co.com.japl.ui.Prefs
+import co.japl.finances.core.testutil.FakePrefs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.Mock
-import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.any
@@ -18,19 +15,18 @@ import org.mockito.kotlin.any
 class OpenRouterServiceTest {
 
     @Mock
-    private lateinit var prefs: Prefs
-
-    @Mock
     private lateinit var llmOutboundPort: ILLMOutboundPort
 
+    private lateinit var prefs: FakePrefs
     private lateinit var service: OpenRouterService
 
     @Before
     fun setUp() {
         MockitoAnnotations.openMocks(this)
-        doReturn("test-api-key").`when`(prefs).llmApiKey
-        doReturn("").`when`(prefs).llmModel
-        doReturn("https://openrouter.ai/api/v1/").`when`(prefs).llmOpenRouterUrl
+        prefs = FakePrefs()
+        prefs.llmApiKey = "test-api-key"
+        prefs.llmModel = ""
+        prefs.llmOpenRouterUrl = "https://openrouter.ai/api/v1/"
         service = OpenRouterService(prefs, llmOutboundPort)
     }
 

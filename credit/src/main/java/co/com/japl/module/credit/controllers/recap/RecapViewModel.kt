@@ -60,6 +60,8 @@ class RecapViewModel @Inject constructor(
                 progress.floatValue = 0.8f
                 listCredits.addAll(result)
             }
+        } catch (e: Exception) {
+            android.util.Log.e(javaClass.simpleName, "load recap failed", e)
         } finally {
             progress.floatValue = 0.9f
             loader.value = false
