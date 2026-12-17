@@ -28,8 +28,13 @@ class ExtraValueListViewModel @Inject constructor(
 
     private fun exec() = viewModelScope.launch{
         isLoading.value = true
-        loadExtraValues(id)
-        isLoading.value = false
+        try {
+            loadExtraValues(id)
+        } catch (e: Exception) {
+            android.util.Log.e(javaClass.simpleName, "load extra values failed", e)
+        } finally {
+            isLoading.value = false
+        }
     }
 
     private suspend fun loadExtraValues(creditId: Int) {

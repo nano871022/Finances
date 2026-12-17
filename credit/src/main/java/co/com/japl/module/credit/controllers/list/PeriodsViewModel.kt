@@ -23,13 +23,15 @@ class PeriodsViewModel @Inject constructor(private val periodSvc: IPeriodCreditP
     val loading = mutableStateOf(true)
 
      fun execute() = viewModelScope.launch {
-
-        withContext(Dispatchers.IO) {
-            periodSvc?.getRecords()
-        }?.let(records::addAll)
-
-        loading.value = false
-
+        try {
+            withContext(Dispatchers.IO) {
+                periodSvc?.getRecords()
+            }?.let(records::addAll)
+        } catch (e: Exception) {
+            android.util.Log.e(javaClass.simpleName, "load periods failed", e)
+        } finally {
+            loading.value = false
+        }
     }
 
 }

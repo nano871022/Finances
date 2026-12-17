@@ -135,8 +135,8 @@ class CreditRateListViewModel(private val context:Context?, private val creditCa
                 }
             }
             creditCard = result?.toMutableMap()
-            showProgress.value = false
         }
+        showProgress.value = false
     }
 
 }

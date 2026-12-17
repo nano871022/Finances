@@ -132,21 +132,26 @@ class SimulatorFixViewModel(
     }
 
     fun calculate() = viewModelScope.launch{
-        withContext(Dispatchers.IO) {
-            simuladorSvc?.calculate(_simulator.value)
-        }?.let{ calc->
-            _simulator.update {
-                it.copy(
-                    capitalValue = calc.capitalValue,
-                    interestValue = calc.interestValue,
-                    quoteValue = calc.quoteValue
+        try {
+            withContext(Dispatchers.IO) {
+                simuladorSvc?.calculate(_simulator.value)
+            }?.let{ calc->
+                _simulator.update {
+                    it.copy(
+                        capitalValue = calc.capitalValue,
+                        interestValue = calc.interestValue,
+                        quoteValue = calc.quoteValue
+                    )
+                }
+                stateCalculation.value = true
+            }?:snackbar.value
+                .showSnackbar(
+                    message = context?.getString( R.string.calculation_error)?:""
                 )
-            }
-            stateCalculation.value = true
-        }?:snackbar.value
-            .showSnackbar(
-                message = context?.getString( R.string.calculation_error)?:""
-            )
+        } catch (e: Exception) {
+            stateCalculation.value = false
+            android.util.Log.e(javaClass.simpleName, "calculate failed", e)
+        }
     }
 
     fun amortization(){

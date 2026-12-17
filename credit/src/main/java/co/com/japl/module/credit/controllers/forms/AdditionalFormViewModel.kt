@@ -161,27 +161,32 @@ class AdditionalFormViewModel @Inject constructor(
     }
 
     fun execute()=viewModelScope.launch{
-        additionalSvc?.let{ svcPort ->
-            Log.d(this.javaClass.name,"<<<=== Execute:List $id $codeCredit")
-            id.takeIf { it > 0 }?.let {
-                withContext(Dispatchers.IO) {
-                    svcPort.get(id)
-                }?.let{
-                    Log.d(this.javaClass.name,"<<<=== Execute:List $id $codeCredit $it")
-                    name.onValueChange(it.name)
-                    value.onValueChange(it.value)
-                    startDate.onValueChange(it.startDate)
-                    _dto.update{
-                        it.copy(
-                            name = it.name,
-                            value = it.value,
-                            startDate = it.startDate,
-                            endDate = it.endDate
-                        )
+        try {
+            additionalSvc?.let{ svcPort ->
+                Log.d(this.javaClass.name,"<<<=== Execute:List $id $codeCredit")
+                id.takeIf { it > 0 }?.let {
+                    withContext(Dispatchers.IO) {
+                        svcPort.get(id)
+                    }?.let{
+                        Log.d(this.javaClass.name,"<<<=== Execute:List $id $codeCredit $it")
+                        name.onValueChange(it.name)
+                        value.onValueChange(it.value)
+                        startDate.onValueChange(it.startDate)
+                        _dto.update{
+                            it.copy(
+                                name = it.name,
+                                value = it.value,
+                                startDate = it.startDate,
+                                endDate = it.endDate
+                            )
+                        }
                     }
                 }
             }
+        } catch (e: Exception) {
+            Log.e(javaClass.simpleName, "load additional form failed", e)
+        } finally {
+            loading.value = false
         }
-        loading.value = false
     }
 }

@@ -40,8 +40,13 @@ class SimulatorListViewModel(@ApplicationContext val context: Context, private v
 
     fun execute()= viewModelScope.launch {
         progres.value = true
-        running()
-        progres.value = false
+        try {
+            running()
+        } catch (e: Exception) {
+            android.util.Log.e(javaClass.simpleName, "load simulators failed", e)
+        } finally {
+            progres.value = false
+        }
     }
 
     suspend fun running(){

@@ -105,14 +105,15 @@ class SmsCreditCardViewModel @AssistedInject constructor(private val svc:ISMSCre
     }
 
     fun execute() = viewModelScope.launch{
-        svc?.let {
-            creditCardSvc?.let {
-                withContext(Dispatchers.IO) {
-                    it.getAll()
-                }.takeIf { it.isNotEmpty() }?.map{ dto->
-                    val list = withContext(Dispatchers.IO) { svc.getAllByCodeCreditCard(dto.id) }
-                    list.map { it.copy(nameCreditCard = dto.name) }
-                }?.flatten()?.groupBy{it.codeCreditCard}?.let{
+        try {
+            svc?.let {
+                creditCardSvc?.let {
+                    withContext(Dispatchers.IO) {
+                        it.getAll()
+                    }.takeIf { it.isNotEmpty() }?.map{ dto->
+                        val list = withContext(Dispatchers.IO) { svc.getAllByCodeCreditCard(dto.id) }
+                        list.map { it.copy(nameCreditCard = dto.name) }
+                    }?.flatten()?.groupBy{it.codeCreditCard}?.let{
                         it.map {
                             mapOf(it.key to it.value)
                         }?.let{
@@ -121,9 +122,13 @@ class SmsCreditCardViewModel @AssistedInject constructor(private val svc:ISMSCre
                         }
 
                     }
+                }
             }
+        } catch (e: Exception) {
+            android.util.Log.e(javaClass.simpleName, "No se pudo cargar la lista de sms: ${e.message}", e)
+        } finally {
+            load.value = false
         }
-        load.value = false
     }
 
 }

@@ -11,7 +11,9 @@ class SettingsAppViewModel(private val prefs:Prefs, private val context:Context)
     val msgInitial = mutableStateOf(prefs.msgInitial)
     fun save(){
         prefs.msgInitial = msgInitial.value
-        Toast.makeText(context, R.string.toast_save_successful,Toast.LENGTH_SHORT).show()
+        runCatching {
+            Toast.makeText(context, R.string.toast_save_successful, Toast.LENGTH_SHORT)?.show()
+        }
     }
 
 }

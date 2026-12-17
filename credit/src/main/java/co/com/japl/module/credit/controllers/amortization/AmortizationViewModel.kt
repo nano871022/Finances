@@ -49,7 +49,7 @@ class AmortizationViewModel @Inject constructor(
             )
         } catch (e: Exception) {
             _state.value = _state.value.copy(isLoading = false)
-            Toast.makeText(context, e.message, Toast.LENGTH_LONG).show()
+            Toast.makeText(context, e.message, Toast.LENGTH_LONG)?.show()
         }
     }
 

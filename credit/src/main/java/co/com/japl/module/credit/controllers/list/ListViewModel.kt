@@ -125,6 +125,8 @@ class ListViewModel @Inject constructor(
                 }.sortedByDescending { it.credit.date }
                 list.addAll(credits)
             }
+        } catch (e: Exception) {
+            android.util.Log.e(javaClass.simpleName, "load credits failed", e)
         } finally {
             progress.value = false
         }

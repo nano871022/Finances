@@ -170,8 +170,13 @@ class CreditFormViewModel @Inject constructor(
 
     fun execute() = viewModelScope.launch {
         showProgress.value = true
-        running()
-        showProgress.value = false
+        try {
+            running()
+        } catch (e: Exception) {
+            android.util.Log.e(javaClass.simpleName, "load credit form failed", e)
+        } finally {
+            showProgress.value = false
+        }
     }
 
     private suspend fun running() {
